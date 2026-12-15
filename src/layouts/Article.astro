@@ -2,6 +2,7 @@
 import 'katex/dist/katex.min.css';
 import Base from './Base.astro';
 import GlossaryPopover from '../components/GlossaryPopover.astro';
+import ConceptArt from '../components/ConceptArt.astro';
 import { PILLARS, pillarOf } from '../data/pillars';
 import type { CollectionEntry } from 'astro:content';
 
@@ -31,7 +32,12 @@ const usedTermIds = Array.from(new Set([...body.matchAll(/<Term\b[^>]*\bid=["'](
         <span aria-hidden="true">/</span>
         <span aria-current="page">{crateName}</span>
       </nav>
-      <h1>{title}</h1>
+      <div class="post-title-row">
+        <h1>{title}</h1>
+        <figure class="concept-emblem">
+          <ConceptArt id={entry.id} variant="emblem" />
+        </figure>
+      </div>
       <p class="post-meta">
         <code>{crateName}</code>{' '}
         <span class="badge">{status}</span>

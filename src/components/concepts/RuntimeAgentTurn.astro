@@ -1,0 +1,22 @@
+---
+// Multi-agent turns: a mention addresses one agent, each agent runs in its own single-flight lane, a hop limit stops loops.
+const msgs = [24, 40, 72, 88];
+---
+
+<path class="ca-hair" d="M34 14V106"></path>
+{msgs.map((y) => <circle class="ca-muted-fill" cx="34" cy={y} r="2.4" />)}
+<circle class="ca-hair" cx="34" cy="56" r="6.5"></circle>
+<circle class="ca-solid" cx="34" cy="56" r="3.4"></circle>
+<path class="ca-ink ca-strong" d="M41 56.5L85 60"></path>
+<path class="ca-guide" d="M40 53L85 32M40 59L85 88"></path>
+<path class="ca-hair" d="M99 30H196M99 60H196M99 90H196"></path>
+<circle class="ca-ink ca-paper" cx="92" cy="30" r="7"></circle>
+<circle class="ca-solid" cx="92" cy="60" r="7"></circle>
+<circle class="ca-ink ca-paper" cx="92" cy="90" r="7"></circle>
+<rect class="ca-hair ca-dash ca-paper" x="106" y="55" width="18" height="10" rx="2"></rect>
+<g class="ca-move" style="--dx:36px">
+  <rect class="ca-solid" x="128" y="55" width="18" height="10" rx="2"></rect>
+</g>
+<rect class="ca-hair ca-paper" x="140" y="25" width="18" height="10" rx="2"></rect>
+<path class="ca-guide" d="M200 30L208 90L216 30"></path>
+<path class="ca-ink ca-strong" d="M224 22V98"></path>

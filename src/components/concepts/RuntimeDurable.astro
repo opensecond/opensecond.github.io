@@ -1,0 +1,19 @@
+---
+// Durable work: an expired lease's zombie write is fenced by a newer token; checkpoints form a hash chain.
+import { chev } from './geom';
+const chain = [36, 72, 108, 144, 180, 216];
+---
+
+<path class="ca-hair" d="M20 80H224"></path>
+<path class="ca-ink ca-strong" d="M100 74V86"></path>
+<rect class="ca-ink ca-soft" x="28" y="28" width="64" height="10" rx="1"></rect>
+<path class="ca-ink ca-strong" d="M92 23V43"></path>
+<g class="ca-move" style="--dx:6px">
+  <rect class="ca-hair ca-dash" x="92" y="28" width="56" height="10" rx="1"></rect>
+  <path class="ca-alert ca-dash" d="M144 38V74"></path>
+  <path class="ca-alert ca-strong" d="M140.5 76.5L147.5 83.5M147.5 76.5L140.5 83.5"></path>
+</g>
+<rect class="ca-solid" x="104" y="48" width="96" height="10" rx="1"></rect>
+<path class="ca-ink" d={`M170 58V79${chev(170, 79, 90)}`}></path>
+{chain.slice(1).map((x, i) => <path class="ca-hair" d={`M${chain[i] + 4} 102H${x - 4}${chev(chain[i] + 5, 102, 180, 3.5)}`} />)}
+{chain.map((x, i) => <circle class:list={i === chain.length - 1 ? 'ca-solid' : 'ca-ink ca-paper'} cx={x} cy="102" r="4" />)}

@@ -1,0 +1,21 @@
+---
+// Capability authority: grants that only narrow pass one reference monitor; allow, ask the owner, or refuse.
+import { PRINT, ticks } from './geom';
+---
+
+<g class="ca-move" style="--s:0.86">
+  <rect class="ca-hair" x="20" y="26" width="40" height="40" rx="3"></rect>
+  <rect class="ca-ink" x="26" y="32" width="28" height="28" rx="2"></rect>
+  <rect class="ca-solid" x="32" y="38" width="16" height="16" rx="1"></rect>
+</g>
+<path class="ca-ink" d="M60 46H140"></path>
+<rect class="ca-hair ca-dash" x="18" y="84" width="10" height="10" rx="1.5"></rect>
+<path class="ca-hair" d="M28 89H112"></path>
+<path class="ca-alert ca-strong" d="M114 82V96"></path>
+<rect class="ca-paper" x="122" y="16" width="10" height="88"></rect>
+<path class="ca-ink ca-strong" d="M122 16V41M122 51V104M132 16V41M132 51V104M122 16H132M122 104H132"></path>
+<path class="ca-ink" d="M140 46C160 46 168 28 194 28M140 46C160 46 168 70 189 70"></path>
+<circle class="ca-solid" cx="198" cy="28" r="4"></circle>
+<circle class="ca-ink ca-strong ca-paper" cx="196" cy="70" r="7"></circle>
+<path class="ca-guide" d="M196 77V84"></path>
+<path class="ca-ink" d={ticks(182, 102, PRINT)}></path>

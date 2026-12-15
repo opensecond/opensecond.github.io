@@ -1,0 +1,20 @@
+---
+// Fleet liveness: heartbeats stop, phi suspicion accrues past two Schmitt thresholds, seven-state lifecycle above.
+const states = [24, 34, 44, 54, 64, 74, 84];
+---
+
+<path class="ca-hair" d="M24 20H84"></path>
+{states.map((x, i) => (i === 3 ? null : <circle class:list={i < 3 ? 'ca-solid' : 'ca-hair ca-paper'} cx={x} cy="20" r="2.4" />))}
+<g class="ca-move" style="--dx:10px">
+  <circle class="ca-ink ca-strong ca-paper" cx="54" cy="20" r="4"></circle>
+</g>
+<path class="ca-hair" d="M20 100H224"></path>
+<path class="ca-ink ca-strong" d="M24 100V90M40 100V90M56 100V90M72 100V90M88 100V90"></path>
+<path class="ca-guide" d="M20 62H224M20 40H224"></path>
+<path class="ca-ink ca-strong" d="M88 99C128 99 148 84 168 18"></path>
+<circle class="ca-ink ca-paper" cx="150.8" cy="62" r="3"></circle>
+<g class="ca-move" style="--s:1.3">
+  <circle class="ca-solid" cx="160.6" cy="40" r="3"></circle>
+</g>
+<path class="ca-ink" d="M180 62H216V40H186V62"></path>
+<path class="ca-ink" d="M213 54L216 50L219 54M183 48L186 52L189 48"></path>

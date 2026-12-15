@@ -1,0 +1,25 @@
+---
+// Sans-I/O perception: a verbatim byte span is grounded, gated by a decision token, then fanned out four ways.
+const cells = Array.from({ length: 14 }, (_, i) => 24 + i * 14);
+const span = (i: number) => i >= 5 && i <= 8;
+---
+
+{cells.map((x, i) => <rect class:list={span(i) ? 'ca-ink ca-soft' : 'ca-hair'} x={x} y="16" width="11" height="12" rx="1.5" />)}
+<path class="ca-ink" d="M94 33V37H147V33M120.5 37V50"></path>
+<rect class="ca-hair ca-dash" x="26" y="52" width="50" height="17" rx="3"></rect>
+<path class="ca-hair" d="M33 60.5H39M43 60.5H49M53 60.5H59"></path>
+<rect class="ca-hair" x="165" y="52" width="50" height="17" rx="3"></rect>
+<path class="ca-hair" d="M171 57.5H197M171 63.5H209M76 60.5H110M131 60.5H165"></path>
+<path
+  class="ca-hair"
+  d="M120.5 71C120.5 86 54 82 54 95M120.5 71C120.5 86 98 84 98 95M120.5 71C120.5 86 143 84 143 95M120.5 71C120.5 86 187 82 187 95"
+></path>
+<g class="ca-move" style="--rot:45deg;--s:0.82">
+  <path class="ca-ink ca-strong ca-paper" d="M120.5 50L131 60.5L120.5 71L110 60.5Z"></path>
+</g>
+<g class="ca-move" style="--dy:3px">
+  <circle class="ca-solid" cx="54" cy="99" r="4"></circle>
+  <circle class="ca-ink ca-paper" cx="98" cy="99" r="4"></circle>
+  <circle class="ca-ink ca-paper" cx="143" cy="99" r="4"></circle>
+  <circle class="ca-ink ca-paper" cx="187" cy="99" r="4"></circle>
+</g>

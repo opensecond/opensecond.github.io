@@ -2,6 +2,7 @@
 import type { ModuleEntry } from '../lib/modules';
 import { shortTitle } from '../lib/modules';
 import { PILLARS, pillarOf, slugOf } from '../data/pillars';
+import ConceptArt from './ConceptArt.astro';
 
 interface Props {
   entry: ModuleEntry;
@@ -14,6 +15,7 @@ const href = `/${pillar.id}/${slugOf(entry.id)}/`;
 
 <li class="module-card">
   <a class="module-card-link" href={href}>
+    <span class="concept-strip"><ConceptArt id={entry.id} variant="strip" /></span>
     <span class="module-name">{entry.data.crateName}</span>
     <span class="module-title">{shortTitle(entry)}</span>
   </a>

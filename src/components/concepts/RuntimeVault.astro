@@ -1,0 +1,24 @@
+---
+// Secret vault: two factors overlap into one key, a data key sealed inside an envelope, a broker behind a wall.
+import { chev } from './geom';
+const { uid } = Astro.props as { uid: string };
+const clip = `${uid}-factor`;
+---
+
+<defs>
+  <clipPath id={clip}><circle cx="42" cy="58" r="20"></circle></clipPath>
+</defs>
+<circle class="ca-solid" clip-path={`url(#${clip})`} cx="68" cy="58" r="20"></circle>
+<circle class="ca-ink ca-strong" cx="42" cy="58" r="20"></circle>
+<circle class="ca-ink ca-strong" cx="68" cy="58" r="20"></circle>
+<path class="ca-hair" d={`M92 57H109${chev(109, 57, 0)}`}></path>
+<rect class="ca-ink ca-strong ca-paper" x="112" y="32" width="70" height="50" rx="2"></rect>
+<path class="ca-ink" d="M112 32L147 60L182 32"></path>
+<g class="ca-move" style="--dy:-3px">
+  <rect class="ca-hair ca-paper" x="130" y="62" width="34" height="16" rx="1"></rect>
+  <path class="ca-hair" d="M130 62L147 72L164 62"></path>
+</g>
+<path class="ca-ink ca-strong" d="M198 18V102M202 18V102"></path>
+<path class="ca-hair" d="M182 57H198"></path>
+<path class="ca-guide" d="M202 57H216"></path>
+<circle class="ca-ink ca-paper" cx="222" cy="57" r="5"></circle>

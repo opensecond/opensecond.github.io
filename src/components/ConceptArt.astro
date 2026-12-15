@@ -1,0 +1,36 @@
+---
+// A module's concept illustration: a header strip on cards, or a framed emblem on its explainer.
+import { CONCEPTS } from './concepts/registry';
+import { nextUid } from '../lib/uid';
+
+interface Props {
+  /** The module id, `<pillar>/<slug>`. */
+  id: string;
+  variant: 'strip' | 'emblem';
+}
+
+const { id, variant } = Astro.props;
+const concept = CONCEPTS[id];
+if (!concept) {
+  throw new Error(`No concept illustration is drawn for module "${id}". Add one to src/components/concepts/.`);
+}
+const uid = nextUid(`ca-${id.replace(/\//g, '-')}-${variant}`);
+const Art = concept.component;
+const emblem = variant === 'emblem';
+---
+
+<svg
+  class:list={['concept-art', `concept-art-${variant}`]}
+  viewBox={emblem ? '-12 -10 264 140' : '0 0 240 120'}
+  preserveAspectRatio="xMidYMid meet"
+  data-concept={id}
+  role={emblem ? 'img' : undefined}
+  aria-labelledby={emblem ? `${uid}-title` : undefined}
+  aria-hidden={emblem ? undefined : 'true'}
+  focusable="false"
+  xmlns="http://www.w3.org/2000/svg"
+>
+  {emblem && <title id={`${uid}-title`}>{concept.label}</title>}
+  {emblem && <path class="ca-frame" d="M-12 -2V-10H-4M244 -10H252V-2M252 122V130H244M-4 130H-12V122" />}
+  <Art uid={uid} />
+</svg>

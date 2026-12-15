@@ -1,0 +1,30 @@
+---
+// Relationship-based access: relation tuples chain user → group → folder → document; a rewrite algebra combines usersets.
+import { chev } from './geom';
+const { uid } = Astro.props as { uid: string };
+const c1 = `${uid}-a`;
+const c2 = `${uid}-b`;
+const hatch = Array.from({ length: 12 }, (_, k) => `M${176 + k * 5} 74L${200 + k * 5} 34`).join('');
+---
+
+<defs>
+  <clipPath id={c1}><circle cx="192" cy="54" r="16"></circle></clipPath>
+  <clipPath id={c2}><circle cx="213" cy="54" r="16"></circle></clipPath>
+</defs>
+<path class="ca-hair" d={`M27 80L55.5 43.5${chev(55.5, 43.5, -52)}`}></path>
+<path class="ca-ink ca-dash ca-flow" d="M66 41L98.5 78.5"></path>
+<path class="ca-ink" d={chev(98.5, 78.5, 49)}></path>
+<path class="ca-hair" d={`M107 80L137.5 46.5${chev(137.5, 46.5, -48)}`}></path>
+<circle class="ca-solid" cx="24" cy="84" r="4.5"></circle>
+<rect class="ca-ink ca-strong ca-paper" x="57" y="31" width="10" height="10" rx="1.5"></rect>
+<path class="ca-ink ca-strong ca-paper" d="M104 77L111 84L104 91L97 84Z"></path>
+<path class="ca-ink ca-strong ca-paper" d="M139 28H149L154 33V46H139Z"></path>
+<path class="ca-hair" d="M149 28V33H154"></path>
+<path class="ca-hair" d="M157 40Q168 42 176 50"></path>
+<g clip-path={`url(#${c1})`}><path class="ca-ink" clip-path={`url(#${c2})`} d={hatch}></path></g>
+<circle class="ca-ink ca-strong" cx="192" cy="54" r="16"></circle>
+<circle class="ca-ink ca-strong" cx="213" cy="54" r="16"></circle>
+<circle class="ca-hair ca-dash" cx="202.5" cy="73" r="16"></circle>
+<rect class="ca-hair" x="20" y="100" width="30" height="10" rx="5"></rect>
+<circle class="ca-solid" cx="26" cy="105" r="2"></circle>
+<path class="ca-hair" d="M32 105H44"></path>

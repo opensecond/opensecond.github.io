@@ -1,0 +1,29 @@
+---
+// Connectors: push hints wake a cursor pull through six components; a fenced lease, persist-then-commit, into Cognition.
+import { chev } from './geom';
+const cells = [0, 1, 2, 3, 4, 5].map((i) => 84 + i * 20);
+const cls = ['ca-ink ca-strong ca-paper', 'ca-ink ca-paper', 'ca-ink ca-paper', 'ca-solid', 'ca-ink ca-soft', 'ca-hair ca-dash'];
+---
+
+<rect class="ca-ink ca-paper" x="16" y="24" width="14" height="12" rx="2"></rect>
+<rect class="ca-ink ca-paper" x="16" y="54" width="14" height="12" rx="2"></rect>
+<rect class="ca-ink ca-paper" x="16" y="84" width="14" height="12" rx="2"></rect>
+<path class="ca-ink ca-dash" d="M32 28Q62 20 82 48"></path>
+<path class="ca-ink" d={chev(82, 48, 57)}></path>
+<path class="ca-hair" d={`M83 60H32${chev(32, 60, 180)}`}></path>
+<path class="ca-hair" d={`M83 65Q62 90 32 90${chev(32, 90, 180)}`}></path>
+{cells.map((x, i) => <rect class={cls[i]} x={x} y="50" width="16" height="20" rx="2" />)}
+<path class="ca-hair" d="M172 50V38"></path>
+<path class="ca-ink ca-paper" d="M164 26V36A8 2.5 0 0 0 180 36V26"></path>
+<ellipse class="ca-ink ca-paper" cx="172" cy="26" rx="8" ry="2.5"></ellipse>
+<path class="ca-hair" d="M84 92H200M92 89V95M112 89V95M132 89V95M152 89V95M172 89V95M192 89V95"></path>
+<g class="ca-move" style="--dx:30px">
+  <path class="ca-solid" d="M118 104L122 97L126 104Z"></path>
+</g>
+<path class="ca-hair" d="M200 60H206"></path>
+<g class="ca-move" style="--rot:-10deg">
+  <g class="ca-solid" transform="translate(222 60) scale(0.27)">
+    <circle cx="-14" r="35"></circle>
+    <path d="M14 -35A35 35 0 0 1 14 35A44.82187 44.82187 0 0 0 14 -35Z"></path>
+  </g>
+</g>

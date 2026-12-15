@@ -1492,3 +1492,159 @@ a:hover {
 .prose [id] {
   scroll-margin-top: 5.5rem;
 }
+
+/* Concept illustrations: one hairline drawing per explainer, in the text colour of the theme. */
+
+.concept-art {
+  --ca-paper: var(--bg-raised);
+  display: block;
+  width: 100%;
+  height: 100%;
+  color: var(--text);
+  overflow: visible;
+}
+
+.concept-art :is(path, line, rect, circle, ellipse, polyline, polygon) {
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.concept-art .ca-ink {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.15;
+}
+
+.concept-art .ca-hair {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+
+.concept-art .ca-guide {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 1.5 3.5;
+  opacity: 0.75;
+}
+
+.concept-art .ca-alert {
+  fill: none;
+  stroke: var(--danger);
+  stroke-width: 1.15;
+}
+
+.concept-art .ca-strong {
+  stroke-width: 1.6;
+}
+
+.concept-art .ca-dash {
+  stroke-dasharray: 3 3;
+}
+
+.concept-art .ca-solid {
+  fill: currentColor;
+  stroke: none;
+}
+
+.concept-art .ca-muted-fill {
+  fill: var(--muted);
+  stroke: none;
+}
+
+.concept-art .ca-paper {
+  fill: var(--ca-paper);
+}
+
+.concept-art .ca-soft {
+  fill: var(--accent-soft);
+}
+
+.concept-art .ca-frame {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+
+.concept-art .ca-move {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.concept-art .ca-base {
+  transform-origin: center bottom;
+}
+
+.concept-art .ca-flow {
+  transition: stroke-dashoffset 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+:is(.module-card:hover, .module-card:focus-within, .concept-emblem:hover) .ca-move {
+  transform: translate(var(--dx, 0), var(--dy, 0)) rotate(var(--rot, 0deg))
+    scale(var(--sx, var(--s, 1)), var(--sy, var(--s, 1)));
+}
+
+:is(.module-card:hover, .module-card:focus-within, .concept-emblem:hover) .ca-flow {
+  stroke-dashoffset: -12;
+}
+
+/* A quiet strip at the top of every explainer card. */
+.concept-strip {
+  display: block;
+  height: 8.25rem;
+  margin: -1.15rem -1.2rem 0.85rem;
+  padding: 0.55rem 1rem;
+  border-bottom: 1px solid var(--border);
+  border-radius: 12px 12px 0 0;
+  background-color: var(--bg);
+  background-image: radial-gradient(circle at 1px 1px, var(--border) 1px, transparent 1.2px);
+  background-size: 14px 14px;
+  background-position: 7px 7px;
+}
+
+.concept-strip .concept-art {
+  --ca-paper: var(--bg);
+}
+
+/* A compact framed emblem beside an explainer's title. */
+.concept-emblem {
+  flex: 0 0 auto;
+  width: 12.5rem;
+  aspect-ratio: 264 / 140;
+  margin: 0.35rem 0 0;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-raised);
+}
+
+@media (max-width: 720px) {
+  .post-title-row {
+    flex-direction: column;
+    gap: 0;
+  }
+  .post-title-row h1 {
+    flex: none;
+  }
+  .concept-emblem {
+    order: -1;
+    width: 11rem;
+    margin: 0.25rem 0 0.4rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .concept-art .ca-move,
+  .concept-art .ca-flow {
+    transition: none;
+  }
+  :is(.module-card:hover, .module-card:focus-within, .concept-emblem:hover) .ca-move {
+    transform: none;
+  }
+  :is(.module-card:hover, .module-card:focus-within, .concept-emblem:hover) .ca-flow {
+    stroke-dashoffset: 0;
+  }
+}

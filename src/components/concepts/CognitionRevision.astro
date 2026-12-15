@@ -1,0 +1,27 @@
+---
+// Bi-temporal belief revision: valid time × transaction time; a newer belief closes the old one and cascades (TMS).
+const { uid } = Astro.props as { uid: string };
+const clip = `${uid}-new`;
+const hatch = Array.from({ length: 17 }, (_, k) => `M${56 + k * 6} 60L${96 + k * 6} 20`).join('');
+---
+
+<defs>
+  <clipPath id={clip}><rect x="96" y="20" width="54" height="40"></rect></clipPath>
+</defs>
+<path class="ca-hair" d="M28 16V100H158"></path>
+<path class="ca-hair" d="M25 20L28 16L31 20M154 97L158 100L154 103"></path>
+<path class="ca-soft" d="M40 92H150V60H96V20H40Z"></path>
+<path class="ca-ink" d="M40 20V92H150M150 60H96V20"></path>
+<path class="ca-ink ca-dash" d="M150 92V60M40 20H96"></path>
+<g class="ca-move" style="--dx:2px;--dy:-2px">
+  <path class="ca-hair" clip-path={`url(#${clip})`} d={hatch}></path>
+  <path class="ca-ink ca-strong" d="M96 20V60H150"></path>
+  <path class="ca-ink ca-dash" d="M96 20H150V60"></path>
+</g>
+<path class="ca-hair" d="M150 40Q166 28 181 28"></path>
+<path class="ca-hair ca-dash" d="M185 33L175 52M191 33L203 52M175 64L186 84M203 64L194 84"></path>
+<circle class="ca-ink ca-strong ca-paper" cx="188" cy="28" r="6"></circle>
+<path class="ca-ink" d="M184 32L192 24"></path>
+<circle class="ca-hair ca-dash ca-paper" cx="172" cy="58" r="5"></circle>
+<circle class="ca-hair ca-dash ca-paper" cx="206" cy="58" r="5"></circle>
+<circle class="ca-hair ca-dash ca-paper" cx="190" cy="90" r="5"></circle>

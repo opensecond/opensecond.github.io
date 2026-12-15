@@ -1,0 +1,22 @@
+---
+// FSRS-5 spaced repetition: retention decays to the 0.9 target, each review resets it, stability grows.
+const reviews = [
+  { x: 40, h: 6 },
+  { x: 70, h: 12 },
+  { x: 120, h: 22 },
+  { x: 200, h: 36 },
+];
+const top = 18;
+const target = 50;
+const seg = (x0: number, x1: number) => `Q${x0 + (x1 - x0) * 0.12} ${target - 2} ${x1} ${target}V${top}`;
+const curve = `M24 ${top}${seg(24, 40)}${seg(40, 70)}${seg(70, 120)}${seg(120, 200)}Q204 ${top + 14} 224 ${top + 20}`;
+---
+
+<path class="ca-hair" d="M24 12V100H224"></path>
+<line class="ca-guide" x1="24" y1={target} x2="224" y2={target}></line>
+<path class="ca-ink ca-strong" d={curve}></path>
+{reviews.map((r) => <circle class="ca-solid" cx={r.x} cy={target} r="2.6" />)}
+<path class="ca-hair ca-dash" d="M40 92L70 86L120 76L200 62"></path>
+<g class="ca-move ca-base" style="--sy:1.15">
+  {reviews.map((r) => <rect class="ca-ink ca-soft" x={r.x - 4} y={100 - r.h} width="8" height={r.h} rx="1" />)}
+</g>

@@ -1,0 +1,26 @@
+---
+// Host lifecycle: three planes with three lifetimes, one supervisor, a receipt of every byte, a reversible migration.
+const plane = (y: number) => `M40 ${y}H140L160 ${y + 14}H60Z`;
+---
+
+<path class="ca-guide" d="M100 17V100"></path>
+<g class="ca-move" style="--dy:-3px">
+  <path class="ca-ink ca-strong ca-paper" d={plane(28)}></path>
+  <circle class="ca-solid" cx="100" cy="35" r="1.8"></circle>
+</g>
+<path class="ca-ink ca-paper" d={plane(52)}></path>
+<circle class="ca-solid" cx="100" cy="59" r="1.8"></circle>
+<g class="ca-move" style="--dy:3px">
+  <path class="ca-ink ca-soft" d={plane(76)}></path>
+  <circle class="ca-solid" cx="100" cy="83" r="1.8"></circle>
+</g>
+<circle class="ca-solid" cx="100" cy="12" r="4.5"></circle>
+<path class="ca-hair" d="M50 83C30 83 30 59 47 59"></path>
+<path class="ca-hair" d="M43.5 55.5L47.5 59L43.5 62.5"></path>
+<path class="ca-guide" d="M150 35H180M150 59H180M150 83H180"></path>
+<path
+  class="ca-ink ca-paper"
+  d="M180 22H220V92L215 96L210 92L205 96L200 92L195 96L190 92L185 96L180 92Z"
+></path>
+<path class="ca-hair" d="M186 31H212M186 38H206M186 45H214M186 52H202M186 59H210M186 66H198"></path>
+<path class="ca-ink ca-strong" d="M189 79L193 83L201 74"></path>

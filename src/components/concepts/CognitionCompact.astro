@@ -1,0 +1,24 @@
+---
+// Context compaction: mask and prune the window, keep a 4-layer KV-stable stack, page the rest out to disk.
+const pattern = 'KMKSPMKKSMPKMKSKMPKK';
+const cls: Record<string, string> = {
+  K: 'ca-solid',
+  S: 'ca-ink ca-soft',
+  M: 'ca-hair ca-dash',
+  P: 'ca-hair',
+};
+---
+
+{[...pattern].map((c, i) => <rect class={cls[c]} x={20 + i * 10} y="14" width="8" height="14" rx="1" />)}
+<path class="ca-hair" d="M20 34L84 62M218 34L156 62"></path>
+<rect class="ca-hair ca-dash" x="84" y="64" width="72" height="8" rx="1"></rect>
+<rect class="ca-ink" x="84" y="74" width="72" height="8" rx="1"></rect>
+<rect class="ca-ink ca-soft" x="84" y="84" width="72" height="8" rx="1"></rect>
+<rect class="ca-solid" x="84" y="94" width="72" height="8" rx="1"></rect>
+<path class="ca-ink ca-dash" d="M160 88H180"></path>
+<path class="ca-ink" d="M176.5 84.5L180.5 88L176.5 91.5"></path>
+<g class="ca-move" style="--dx:4px">
+  <path class="ca-ink ca-paper" d="M184 74V98A13 4 0 0 0 210 98V74"></path>
+  <ellipse class="ca-ink ca-strong ca-paper" cx="197" cy="74" rx="13" ry="4"></ellipse>
+  <path class="ca-hair" d="M184 86A13 4 0 0 0 210 86"></path>
+</g>
