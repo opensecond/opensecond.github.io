@@ -1,0 +1,16 @@
+title: Schmitt-trigger hysteresis
+pillars:
+  - runtime
+short_intuition: Switch on at one threshold and off only at a lower one, so a value hovering near either line produces one clean switch instead of a rapid on-off flicker.
+real_life_example: A node enters CPU pressure when its smoothed CPU reaches 0.85 and leaves only when it falls to 0.70. Smoothed CPU of 0.76 keeps a pressured node pressured and a ready node ready.
+full_explanation: |-
+  O. H. Schmitt (1938) built a vacuum-tube trigger with two switching voltages, so a noisy input near the threshold could not make the output chatter. The gap between the two thresholds is the deadband.
+
+  `HysteresisThresholds` gives each signal an `enter_*` and a `recover_*` value, and `validate` refuses a band of zero or negative width. `evaluate_admission` latches a reason when a high-is-bad signal reaches `enter` and keeps it while the signal stays above `recover`; for low-is-bad signals such as free RAM the inequalities flip. The result is `Admit` or `Pressured { reasons }`.
+
+  The property test `law_2_hysteresis_deadband_stability` checks the guarantee: while every signal stays strictly inside its band, the admission state, reasons included, does not change.
+related:
+  - exponential-moving-average
+  - pressure-stall-information
+modules:
+  - runtime/fleet

@@ -1,0 +1,15 @@
+title: Sequence-Mean Logprob Saturation
+pillars:
+  - cognition
+short_intuition: The calibration trap where forced JSON syntax tokens near probability `1.0` inflate a constrained generation's average logprob and hide genuine uncertainty on the few tokens that matter.
+real_life_example: Even when `should_mutate_belief` has a razor-thin `0.15` margin (`p ≈ 0.54` vs `0.46`), `70%+` deterministic JSON syntax pushes whole-sequence `seq_conf` above `0.90`—causing `seq_conf` AUROC to collapse to `0.391` (`Q4_K_M`) and `0.376` (`Q8_0`).
+full_explanation: |-
+  In unconstrained text generation, taking the mean token logprob is a classic confidence heuristic. Under grammar-constrained JSON decoding, that heuristic breaks completely: the model has zero uncertainty about `{`, `"track_a":`, or `, "claims":`, so dozens of syntax tokens contribute `logprob ≈ 0.0` (`p ≈ 1.0`).
+
+  `opensecond-perceive` models this explicitly via `diagnose_sequence_saturation()`, comparing `seq_conf` against `key_field_min_prob` and the fraction of forced syntax tokens (`forced_syntax_token_fraction`) so downstream gates never treat grammar-induced certainty as semantic truth.
+related:
+  - decision-token-logprob-margin
+  - constrained-gbnf-decoding
+  - ece-calibration
+modules:
+  - cognition/perceive

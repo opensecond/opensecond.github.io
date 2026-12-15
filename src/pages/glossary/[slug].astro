@@ -1,0 +1,134 @@
+---
+import 'katex/dist/katex.min.css';
+import Base from '../../layouts/Base.astro';
+import { PILLARS } from '../../data/pillars';
+import {
+  getSortedGlossary,
+  moduleLink,
+  renderInlineFormatting,
+  renderProseParagraphs,
+  type GlossaryEntry,
+} from '../../lib/glossary';
+
+export async function getStaticPaths() {
+  const entries = await getSortedGlossary();
+  const byId = Object.fromEntries(entries.map((entry) => [entry.id, entry]));
+  return entries.map((entry) => ({ params: { slug: entry.id }, props: { entry, byId } }));
+}
+
+interface Props {
+  entry: GlossaryEntry;
+  byId: Record<string, GlossaryEntry>;
+}
+
+const { entry, byId } = Astro.props;
+const { data } = entry;
+const paragraphs = renderProseParagraphs(data.full_explanation);
+const related = data.related.map((id) => byId[id]).filter((e): e is GlossaryEntry => Boolean(e));
+const links = await Promise.all(data.modules.map((ref) => moduleLink(ref)));
+const contexts = await Promise.all(
+  (data.contexts ?? []).map(async (ctx) => ({
+    ...ctx,
+    links: await Promise.all(ctx.modules.map((ref) => moduleLink(ref))),
+  })),
+);
+---
+
+<Base title={`${data.title} · Glossary`} description={data.short_intuition} type="article">
+  <article class="post glossary-detail">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href="/">OpenSecond</a>
+      <span aria-hidden="true">/</span>
+      <a href="/glossary/">Glossary</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">{data.title}</span>
+    </nav>
+
+    <header class="post-header">
+      <h1>{data.title}</h1>
+      <div class="pillar-tags">
+        {
+          data.pillars.map((p) => (
+            <a class={`pillar-tag pillar-tag-${p}`} href={`/glossary/?pillar=${p}`}>
+              {PILLARS[p].name}
+            </a>
+          ))
+        }
+        <code class="muted">{entry.id}</code>
+      </div>
+    </header>
+
+    <div class="callout callout-intuition">
+      <h2>In plain words</h2>
+      <p set:html={renderInlineFormatting(data.short_intuition)} />
+    </div>
+
+    <div class="callout callout-example">
+      <h2>A real example</h2>
+      <p set:html={renderInlineFormatting(data.real_life_example)} />
+    </div>
+
+    <section class="prose glossary-body">
+      <h2>How it works</h2>
+      {paragraphs.map((html) => <p set:html={html} />)}
+    </section>
+
+    {
+      contexts.map((ctx) => (
+        <section class="prose glossary-body glossary-context" id={`in-${ctx.pillar}`}>
+          <h2>In {PILLARS[ctx.pillar].name}</h2>
+          <p class="muted">
+            {ctx.links.map((l, i) => (
+              <>
+                {i > 0 && ', '}
+                <a href={l.href}>
+                  <code>{l.label}</code>
+                </a>
+              </>
+            ))}
+          </p>
+          {renderProseParagraphs(ctx.explanation).map((html) => (
+            <p set:html={html} />
+          ))}
+          <p class="glossary-example">
+            <strong>Example:</strong> <span set:html={renderInlineFormatting(ctx.example)} />
+          </p>
+        </section>
+      ))
+    }
+
+    {
+      related.length > 0 && (
+        <section class="glossary-section">
+          <h2 class="section-title">Related terms</h2>
+          <ul class="glossary-chip-list">
+            {related.map((rel) => (
+              <li>
+                <a class="glossary-chip" href={`/glossary/${rel.id}/`}>
+                  {rel.data.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    <section class="glossary-section">
+      <h2 class="section-title">Used in</h2>
+      <ul class="glossary-chip-list">
+        {
+          links.map((l) => (
+            <li>
+              <a class="glossary-chip" href={l.href}>
+                {l.label} →
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <p class="muted"><a href={`/glossary/#${entry.id}`}>← Back to the glossary</a></p>
+  </article>
+</Base>

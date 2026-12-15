@@ -1,0 +1,17 @@
+title: Replay resistance
+pillars:
+  - runtime
+short_intuition: A recording of yesterday's honest answer must not work today. The question has to change each time, or the answer has to expire.
+real_life_example: The relay saves the server's answer and plays it back tomorrow. The phone asked with a new random number, the answer contains the old one, and it is refused.
+full_explanation: |-
+  A replayed message has a perfectly valid signature: the real key made it. So the signature alone can't help. Something *inside* the signed bytes must be tied to this moment.
+
+  If the verifier can ask, it sends a random nonce and accepts only an answer that contains it. If it can't, the signer writes a time into the statement and the verifier checks it against its clock.
+
+  The second way leaves a window in which a copy still works, so such a message should do no harm when it arrives twice. It is also only as good as the clock.
+related:
+  - nonce
+  - domain-separation
+  - relay
+modules:
+  - runtime/identity

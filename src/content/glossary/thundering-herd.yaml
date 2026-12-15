@@ -1,0 +1,15 @@
+title: Thundering herd
+pillars:
+  - runtime
+short_intuition: Many clients that failed at the same moment retry at the same moment, and their combined rush knocks the recovering server over again.
+real_life_example: Without jitter, three runners on attempt 3 would all reconnect at 8000 ms. With `opensecond-fleet`'s equal jitter they reconnect at 4128, 6425 and 6947 ms.
+full_explanation: |-
+  The name comes from operating systems, where waking every process blocked on one event, when only one can proceed, wastes the machine. In networks the same thing happens after an outage: every client's timer started together, so every retry lands together.
+
+  Brooker (2015) showed that exponential backoff alone keeps clients in lockstep and that adding jitter spreads them out. `reconnect_delay_ms` uses equal jitter, a delay between half the ceiling and the full ceiling, and draws it from a SHA-256 hash of the node's ID and the attempt number, so different runners spread out while each runner's schedule stays reproducible.
+related:
+  - deterministic-backoff
+  - sha-256
+  - domain-separation
+modules:
+  - runtime/fleet

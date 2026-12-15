@@ -1,0 +1,18 @@
+title: Capability revocation
+pillars:
+  - runtime
+short_intuition: "Taking back a key must win over everything else: unexpired time, unused uses, and every smaller copy that was made from it."
+real_life_example: 'After `revoke_grant(grant-job-parent)`, the next evaluation lists `grant-job-child` as disqualified: "ancestor grant `grant-job-parent` was revoked".'
+full_explanation: |-
+  Capabilities are easy to hand out and, in many systems, hard to take back. `RevocationSet` holds four kinds of entry: revoked grant IDs, revoked `ScopeId`s, revoked `PrincipalId`s, and an `issued_before` cutoff that only moves forward.
+
+  A revoked principal or scope turns the whole request into `Decision::Deny(DenyReason::Revoked(..))` before any grant is looked at. A revoked grant disqualifies that grant and, because `commit_use` and `evaluate` walk the `parent_grant_id` chain, every grant derived from it (`AncestorRevoked`). The cutoff disqualifies every grant with `issued_at` before it, which revokes everything issued before an incident in one call.
+
+  Spend caps work the same way: a `BudgetCap` is checked before grants, and a missing cap refuses the spend (`NoCapConfigured`).
+related:
+  - monotonic-attenuation
+  - object-capability
+  - reference-monitor
+modules:
+  - runtime/capability
+  - runtime/rebac

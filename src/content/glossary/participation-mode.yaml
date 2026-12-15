@@ -1,0 +1,15 @@
+title: Participation mode
+pillars:
+  - runtime
+short_intuition: "A setting per agent and conversation that says when the agent speaks up: on every message, only when a relevance check says the message concerns it, or only when someone calls it by name."
+real_life_example: In `#launch`, Dana's "Draft the launch note for Thursday." starts the `active` assistant, while the `listen` critic stays quiet because its relevance verdict was "quiet" and the `mention` scribe stays quiet because nobody named it.
+full_explanation: |-
+  `opensecond-agent-turn` has three modes. `active` answers every new message from a person or an event. `listen` answers when the server's relevance model returns `respond` for that agent and message, or when it is mentioned. `mention` answers only when it is `@mention`ed, or when it owns the Task the message is in.
+
+  Modes are the last thing the router looks at. A message that names agents, or a message written by an agent, is decided by the mention precedence rules first, whatever the modes say. A quiet agent loses nothing: its read cursor doesn't move, so what it skipped is in its next slice.
+related:
+  - mention-precedence
+  - unread-delta-slice
+  - lane-key
+modules:
+  - runtime/agent-turn

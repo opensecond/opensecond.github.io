@@ -1,0 +1,18 @@
+title: 3-Way Turn Routing Gate
+pillars:
+  - cognition
+short_intuition: Choosing cleanly between `Attach`, `CreateCandidate`, and `Abstain` so ambiguous or vague turns never silently mutate the wrong task.
+real_life_example: An unclear `'error rate latency metrics check'` matching both `Release v2` and `Hotfix`—or bare `'check that'`—triggers `Abstain` instead of forcing a silent misroute.
+full_explanation: |-
+  Binary classifiers must either attach a turn to an existing frame or start a new one—forcing guesswork whenever two frames overlap closely or the utterance is a bare pronoun (`"check that"`).
+
+  `opensecond-focus` applies a **3-way routing gate** (`Attach | CreateCandidate | Abstain`):
+  - **`Attach`** fires only when the winner clears `attach_threshold`, beats the runner-up by `min_margin` (`>= 0.15`), beats `P(new)`, and avoids an equal-affinity tie.
+  - **`CreateCandidate`** fires when `P(new) >= new_topic_threshold` with informative content tokens.
+  - **`Abstain`** fires everywhere inside the ambiguity zone, surfacing top `AbstainCandidate`s cleanly so the caller can clarify.
+related:
+  - sticky-crp
+  - candidate-promotion-gate
+  - bayes-risk-gate
+modules:
+  - cognition/focus

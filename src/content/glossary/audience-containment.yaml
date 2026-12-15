@@ -1,0 +1,38 @@
+title: Audience containment
+pillars:
+  - cognition
+  - runtime
+short_intuition: Content from one conversation may go into another's context only if everyone who can see the second can also see the first.
+real_life_example: "A private Channel may read a public Channel's summary, but a public Channel must not read a private one's: its summary would reach people who were never in that private room."
+full_explanation: |-
+  Written as sets: content may flow from a source into a reader's context only when $\text{viewers}(\text{source}) \supseteq \text{viewers}(\text{reader})$. This is Denning's (1976) lattice model of information flow, applied to conversations. A model session is an information channel: whatever it read once, it can repeat later.
+
+  Cognition's Scope tree answers only the structural question (are these conversations connected?), and Runtime's turn router applies the audience rule to session lanes; a host combines both before it packs any context.
+related:
+  - space
+  - boot-context
+  - lane-key
+  - thread-guest
+  - sans-io-crypto
+modules:
+  - cognition/scope
+  - runtime/agent-turn
+contexts:
+  - pillar: cognition
+    modules:
+      - cognition/scope
+    example: "A private Channel may read a public Channel's Card, but a public Channel must not read a private one's: its Card would reach people who were never in that private room."
+    explanation: |-
+      `ScopeTree::may_read` is purely **structural**: a Scope may read itself, its ancestors, its descendants and its direct link peers. That answers "are these conversations connected?", never "may this person see it?".
+
+      A host must combine it with an access check before it packs context. A sound rule is containment: a source may feed a reader only when `viewers(source) ⊇ viewers(reader)`. A Thread with an outside guest, for example, should get only its own Card and anchor, not the Cards above it.
+
+      `opensecond-scope` deliberately knows nothing about people, so the host filters `readable_nodes` first and only then calls `assemble_context`.
+  - pillar: runtime
+    modules:
+      - runtime/agent-turn
+    example: The critic may run one session across `#launch` and `#general` because both are public channels of the same space, with the same readers. It may never share that session with a private channel, whose readers are only its members.
+    explanation: |-
+      Written as sets: content may flow from a source into a reader's context only when $\text{viewers}(\text{source}) \supseteq \text{viewers}(\text{reader})$. This is Denning's (1976) lattice model of information flow, applied to conversations. A model session is an information channel: whatever it read once, it can repeat later.
+
+      `opensecond-agent-turn` applies it to lanes. A `per_agent` session may span only conversations with the same audience, which in practice means the public channels of one space. A thread with a guest gets its own lane, because the guest can see the thread but not its parent. A private channel may read a public channel's summary, but not the other way round.

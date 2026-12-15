@@ -1,0 +1,16 @@
+title: Prefix Stability & Break-Even Horizon
+pillars:
+  - cognition
+short_intuition: Knowing mathematically when keeping a warm `--resume` prefix beats paying for a fresh cold-reset checkpoint.
+real_life_example: At 40k current vs. 12k compacted tokens (`K* = 4.93` turns), keeping a warm session saves money for 3 remaining turns, while resetting wins for 8 turns—or immediately after a 300s TTL expiry.
+full_explanation: |-
+  Compacting in the middle of an active session (`--resume`) breaks the upstream KV cache and triggers a full cache-write bill—unless enough remaining turns `K` exist to amortize rewriting the smaller checkpoint `T_comp` via cheaper cached reads on future turns.
+
+  Solving `C_reset(K) < C_stratified_warm(K)` isolates the exact analytical **Break-Even Horizon**: `K* = ((alpha - 1) * T_comp) / (T_curr - T_comp)`, where `alpha = r_write / r_read` (`12.5` at default rates).
+
+  `evaluate_trigger` combines `K > K*` with **TTL expiry** (`idle_secs >= 300`, where a cold write happens anyway), prompt ceiling (`>= 96k` tokens), and epistemic shock (`>= 1k` dirty tokens), returning `ResumeWarm`, `MaskInPlace`, or `ColdResetCheckpoint`.
+related:
+  - kv-cache-stratification
+  - anti-drift-checkpoint
+modules:
+  - cognition/compact

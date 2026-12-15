@@ -1,0 +1,16 @@
+title: Noise prologue
+pillars:
+  - runtime
+short_intuition: Noise is a recipe for setting up an encrypted connection. The prologue is what both sides already believe about it; if they believe different things, the connection fails.
+real_life_example: The phone believes it is talking to `wbevqa4z…` through `relay.example`. If the server believes anything else, the first encrypted message doesn't open.
+full_explanation: |-
+  The Noise Protocol Framework describes handshakes built from Diffie-Hellman key exchanges. WireGuard and WhatsApp use it.
+
+  Both sides hash the prologue into the handshake before the first message. It isn't sent, and it isn't secret. But every later key check depends on that hash, so a difference of one byte makes the handshake fail.
+
+  In `opensecond-runtime-identity` the prologue names the machine, the kind of route and the relay's host, 86 bytes in the example. So a session that began for one machine or through one relay can't be moved to another.
+related:
+  - cpace-channel-binding
+  - relay
+modules:
+  - runtime/identity

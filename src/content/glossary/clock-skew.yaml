@@ -1,0 +1,22 @@
+title: Clock Skew
+pillars:
+  - connectors
+short_intuition: Time drift between separate machines' clocks—which breaks naive timestamp cursors and multi-node worker leases unless anchored properly.
+real_life_example: If Worker A's VM clock runs 25 seconds behind Worker B's clock and both judge a 30-second lease using local wall time, both replicas believe they exclusively hold the lease at the exact same instant.
+full_explanation: |-
+  No two machines share perfectly synchronized wall clocks: NTP drift, VM pauses, laptop sleep, and provider API servers running slightly ahead or behind local UTC cause **Clock Skew** in distributed ingestion.
+
+  Naive connectors break in two places when clocks disagree:
+  1. **Timestamp polling (`since = last_sync_ts`):** A message stamped 3 seconds behind the provider's clock boundary vanishes permanently between polls unless you track opaque monotonic cursors (`Cursor`) or overlap lookbacks plus `ExternalIdentity` dedupe.
+  2. **Multi-node leases:** If separate worker pods compute lease expiration on uncalibrated local clocks, two replicas can overlap.
+
+  `opensecond-connector-runtime` decouples timing behind the `Clock` trait (`SystemClock` in production, deterministic `ManualClock` in tests) and couples leases with monotonic `fencing_token` numbers (`StoreError::LeaseLost`), while Postgres/remote `StateStore` backends should anchor lease deadlines to database server time (`NOW()`).
+related:
+  - bitemporal-timestamps
+  - fencing-lease
+  - cursor-watermark
+  - exponential-backoff-jitter
+modules:
+  - connectors/core
+  - connectors/runtime
+  - connectors/architecture

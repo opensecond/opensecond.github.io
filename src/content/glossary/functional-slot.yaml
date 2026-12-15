@@ -1,0 +1,18 @@
+title: Functional Slot
+pillars:
+  - cognition
+short_intuition: A slot that allows only one active truth at any single moment in time.
+real_life_example: A project can only have one `latest_version` at 3:00 PM today—shipping `v0.10` means `v0.9` can no longer stay current.
+full_explanation: |-
+  In logic and relational modeling, a functional attribute maps an entity to at most one current value at any given instant. Attributes like `latest_release`, `primary_region`, `on_call_engineer`, or `deployment_status` are functional because having two different active answers simultaneously is a contradiction.
+
+  When a new assertion arrives for a `Functional` slot, `opensecond-revision` checks every overlapping active claim in that slot. If the value matches, the existing belief is reinforced via Noisy-OR. If the value differs, the engine must decide whether the newcomer supersedes the incumbent, gets rejected by higher epistemic entrenchment, or opens an explicit `Contested` conflict.
+
+  This single rule keeps state machines honest: functional facts evolve along timelines instead of quietly accumulating contradictory active copies.
+related:
+  - canonical-claim-slot
+  - set-valued-slot
+  - supersession
+  - contested-conflict
+modules:
+  - cognition/revision

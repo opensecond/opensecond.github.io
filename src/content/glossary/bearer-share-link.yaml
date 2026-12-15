@@ -1,0 +1,18 @@
+title: Bearer share link
+pillars:
+  - runtime
+short_intuition: "A link whose secret is the permission: whoever presents it gets in, so it must name one thing, expire, run out and be revocable."
+real_life_example: Samira's link grants `viewer` on `conversation:launch-notes` for one hour and one use. The friend redeems it at `T0 + 120` and the store moves to Zookie 2; `user:intruder`'s replay gets `UsesExhausted`.
+full_explanation: |-
+  In `opensecond-rebac` a `ShareGrant` names one object and one relation, a window `[issued_at, expires_at)`, and `max_uses`. The ledger stores only the secret's tagged SHA-256, from `hash_share_token`; the host generates at least 128 random bits outside the crate.
+
+  `redeem_share` compares the presented digest against every grant in constant time, then refuses revoked, early, expired and used-up grants, in that order. Only then does it write one direct tuple, `object#relation@redeemer`, and count the use. A failed redemption changes nothing.
+
+  Revoking a grant stops future redemptions. It doesn't remove tuples already written; delete those, or block the redeemers, to take access back.
+related:
+  - monotonic-attenuation
+  - capability-revocation
+  - constant-time-comparison
+  - object-capability
+modules:
+  - runtime/rebac

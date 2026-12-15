@@ -1,0 +1,15 @@
+title: Collective Entity Resolution
+pillars:
+  - cognition
+short_intuition: Resolving ambiguous mentions not from their isolated spelling alone, but from the shared neighborhood of entities they interact with.
+real_life_example: Two mentions both spelled `'Alex'` separate cleanly when one connects to `repo:checkout-api` and the other connects to `repo:ios-sdk`.
+full_explanation: |-
+  Introduced formally by **Bhattacharya & Getoor (2007)**, collective entity resolution recognizes that surface strings like `"Alex"` or `"gateway"` carry tiny signal in isolation compared to the relational edges around them.
+
+  `opensecond-ground` separates a **Context/Relation Graph** (`ContextGraph`, tracking typed neighbor links like `owns -> repo:checkout-api`) from the **Alias Graph** (`AliasGraph`, tracking surface mention clusters). Candidate blocking, neighborhood Jaccard, natural-log `Adamic-Adar`, and a disjoint-neighbor homonym penalty blend cleanly with lexical similarity via `alpha * text + (1 - alpha) * graph`.
+related:
+  - adamic-adar
+  - external-key
+  - reversible-split
+modules:
+  - cognition/ground

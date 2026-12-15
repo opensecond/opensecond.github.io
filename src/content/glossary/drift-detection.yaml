@@ -1,0 +1,17 @@
+title: Drift detection
+pillars:
+  - runtime
+short_intuition: Noticing that an installed file is no longer what the installer wrote, by hashing it again and comparing with the recorded digest.
+real_life_example: Something overwrites `bin/opensecond` with `corrupted-binary` and mode `0644`. `doctor` reports `DriftedFile` (expected `08a10f0e…`, actual `9065633a…`) and `DriftedMode`; one `reconcile` heals both.
+full_explanation: |-
+  Drift is the gap between the declared state and the real one: a binary replaced by hand, a unit file deleted, a link pointing at a removed path, a browser manifest left over by an old version.
+
+  `doctor` reads the host through `HostView`, never changes it, and returns a `DoctorReport` of typed `Diagnostic`s. `is_healthy` means no errors; `is_clean` means no findings at all. Old units and paths that are still present are warnings.
+
+  With SHA-256, an accidental change that keeps the same digest happens with probability about `2^-256`, and a deliberate one needs a second preimage, for which no practical method is known.
+related:
+  - install-receipt
+  - sha-256
+  - idempotent-reconciliation
+modules:
+  - runtime/install

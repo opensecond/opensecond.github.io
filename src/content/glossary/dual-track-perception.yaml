@@ -1,0 +1,15 @@
+title: Dual-Track Perception (Track A / Track B)
+pillars:
+  - cognition
+short_intuition: "Splitting every message into two outputs wired in order: **Track B** always captures social mood and raw episodic context, while **Track A** strictly gates whether hard beliefs may mutate."
+real_life_example: "When a teammate jokes `'Let's buy a private jet for the delayed cartons'`, Track B preserves `social_tone: sarcastic` and full raw text, while Track A sets `should_mutate_belief: false` so the joke never enters structured memory."
+full_explanation: |-
+  Treating every incoming chat message as either a rigid database row or disposable noise fails human communication: sarcasm and warm banter still carry crucial relational context even when zero factual beliefs should change.
+
+  `opensecond-perceive` splits perception into **Track B** (`SocialSignal`: social tone, summary note, additive anchors, deictic bindings, and `raw_text_preserved: true` placed *first* on the wire) and **Track A** (`DialogueAct`, `EpistemicModality`, `Polarity`, `should_mutate_belief`, and span-verified `claims[]`). Track B is never dropped silently, while Track A protects downstream belief stores.
+related:
+  - strict-mutation-gate
+  - verbatim-utf8-span-grounding
+  - salience-cascade
+modules:
+  - cognition/perceive

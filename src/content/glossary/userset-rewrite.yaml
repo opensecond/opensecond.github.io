@@ -1,0 +1,18 @@
+title: Userset rewrite
+pillars:
+  - runtime
+short_intuition: A rule that says how to compute who holds a relation, from stored tuples, other relations and set operations, instead of storing the answer.
+real_life_example: "`conversation#can_view = viewer - blocked`, where `viewer = this | parent->viewer`. Tariq is a viewer through his team, but he is in `blocked` on `exec-private`, so `can_view` is false there."
+full_explanation: |-
+  Zanzibar (Pang and colleagues, 2019, section 2.3) defines each relation by a rewrite expression. `opensecond-rebac`'s `RewriteExpr` has its six operators: `This`, the stored tuples; `ComputedUserset(r)`, another relation on the same object; `TupleToUserset(t, c)`, relation `c` on every object reached through relation `t`; and `Union`, `Intersection` and `Exclusion`, the set operations.
+
+  The evaluator never builds the sets. It asks whether one subject is in one set and stops as soon as it knows: a union at its first matching branch, an intersection at its first failing branch, an exclusion at a failed base. The proof records which branches matched.
+
+  `SchemaRegistry::validate` rejects unknown relations, empty unions and intersections, and a relation that is directly computed from itself. Longer cycles pass validation and are cut at run time. A cycle through an `Exclusion` has no single well-defined answer; keep exclusions acyclic.
+related:
+  - relation-tuple
+  - tuple-to-userset
+  - cycle-safe-memoization
+  - proof-witness
+modules:
+  - runtime/rebac

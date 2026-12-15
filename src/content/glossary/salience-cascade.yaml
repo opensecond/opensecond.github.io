@@ -1,0 +1,17 @@
+title: 3-Tier Salience Cascade
+pillars:
+  - cognition
+short_intuition: Filtering incoming notifications in three fast-to-deep stages so cheap deterministic rules block noise before any LLM runs.
+real_life_example: An unchanged cron poll or bulk `List-Unsubscribe` newsletter drops in `< 1 ms` at Tier 0; only ambiguous unknown emails escalate to Tier 1 classification.
+full_explanation: |-
+  Inspired by **Menon & Uddin's (2010)** *Salience Network* neuroscience model (fast salience switching before slow executive control), `opensecond-wake` avoids burning expensive reasoning turns on every sensory twitch.
+
+  **Tier 0** runs deterministic `< 1 ms` checks on `KnownContext`: unchanged `ScheduledTimer` polls and non-VIP bulk newsletters drop immediately, while `SystemAlert`, `RevisionInvalidation`, VIP direct messages, and explicit `@mentions` compute expected stakes deterministically (amplified near hard deadlines inside horizon `H = 7200 s`).
+
+  **Tier 1** invokes an optional lightweight `SignalClassifier` *only* on ambiguous items (such as unknown external emails). **Tier 2** evaluates Value of Computation (`NetValue`) and Leaky Integrate-and-Fire coalescing, minting a durable `WakeLease` only when acting now outweighs waking cost.
+related:
+  - signal-classifier
+  - value-of-computation
+  - interrupt-cost
+modules:
+  - cognition/wake

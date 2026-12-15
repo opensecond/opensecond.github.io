@@ -1,0 +1,22 @@
+title: Hexagonal Port
+pillars:
+  - cognition
+short_intuition: A clean boundary interface letting core logic stay 100% independent of databases, HTTP, or file systems.
+real_life_example: The `RevisionStore` trait lets `opensecond-revision` run its exact belief math in memory for tests or over SQLite in production without changing a line of core logic.
+full_explanation: |-
+  In Hexagonal Architecture (Ports and Adapters, Alistair Cockburn), domain rules sit at the center with zero knowledge of SQL drivers, sockets, or CLI frameworks. Instead, the domain defines a **Port**—a minimal Rust `trait` such as `RevisionStore`—describing *what* persistence operations the engine needs.
+
+  Concrete implementations (**Adapters**) plug into that port from the outside: `InMemoryRevisionStore` ships with zero I/O dependencies for fast deterministic tests and embedded libraries, while `SqliteRevisionStore` lives behind the optional `sqlite` feature flag for durable WAL-mode storage.
+
+  Across all OpenSecond Cognition pillars, isolating pure math behind hexagonal ports keeps every core crate readable from first principles, deterministic, and trivial to embed anywhere.
+related:
+  - cargo-feature-flag
+  - transactional-outbox
+  - doyle-tms
+  - durable-lease
+modules:
+  - cognition/revision
+  - cognition/mnemonic
+  - cognition/compact
+  - cognition/wake
+  - cognition/ground

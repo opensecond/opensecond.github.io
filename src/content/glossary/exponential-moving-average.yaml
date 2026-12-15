@@ -1,0 +1,16 @@
+title: Exponentially weighted moving average (EWMA)
+pillars:
+  - runtime
+short_intuition: A running average that gives the newest reading a fixed share and lets older readings fade away geometrically, so one spike barely moves it but a lasting change does.
+real_life_example: With α = 0.3, a CPU at 20% that jumps to 98% reads 0.434 after one heartbeat, 0.598 after two, and only crosses the 0.85 pressure line on the sixth.
+full_explanation: |-
+  Roberts (1959) introduced the geometric moving average for quality-control charts. Each new value is `s_t = alpha * x_t + (1 - alpha) * s_(t-1)`, so a reading k steps old carries weight `alpha * (1 - alpha)^k`. With α = 0.3 that weight halves about every 1.94 samples.
+
+  `EwmaMetrics` smooths CPU use, the three Linux pressure-stall ratios, GPU use, free RAM, free disk, free video memory and cgroup headroom with one shared `alpha` (`DEFAULT_EWMA_ALPHA = 0.3`, valid in `(0, 1]`). The first reading is taken as is, and a reading left out (`None`) keeps its previous smoothed value. Totals, battery level, plug state and session count are stored as reported.
+
+  The cost is lag: with α = 0.3, a fall in free RAM from 32 GiB to 2 GiB takes 8 samples to cross 4 GiB.
+related:
+  - schmitt-trigger-hysteresis
+  - pressure-stall-information
+modules:
+  - runtime/fleet

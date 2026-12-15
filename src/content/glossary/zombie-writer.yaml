@@ -1,0 +1,14 @@
+title: Zombie writer
+pillars:
+  - runtime
+short_intuition: A worker that was presumed dead, wakes up, still believes it owns the work, and tries to write. It isn't malicious, only late.
+real_life_example: "`worker-a` freezes after checkpoint 1. Its lease runs out at 1800000030, `worker-b` takes over at 1800000044, and at 1800000045 `worker-a` sends a checkpoint, a completion and an outbox message with fence 1. All three are refused."
+full_explanation: |-
+  Processes stop for many reasons that look like death from outside: garbage-collection pauses, a suspended laptop, a virtual machine being migrated, a network partition. When the process resumes, its last view of the world is stale, and any write it was about to make may now overwrite someone else's work. This is split brain: two workers both acting as the owner.
+
+  `opensecond-durable` can't stop a zombie from running, but it stops every write that goes through its checks. A zombie carries an old fencing token, and `verify_active_holder` refuses it with `StaleFence` before looking at anything else. Writes that bypass the crate, such as a direct file write or API call, must check the fence themselves.
+related:
+  - fencing-token
+  - time-bounded-lease
+modules:
+  - runtime/durable

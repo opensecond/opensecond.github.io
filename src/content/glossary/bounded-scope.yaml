@@ -1,0 +1,17 @@
+title: Bounded Scope (Thread, Task)
+pillars:
+  - cognition
+short_intuition: A conversation that exists to finish something. It always has a parent Scope in the same Space.
+real_life_example: "From the message \"Can we ship v2 this week?\" in #launch, a Task Ship v2 opens; under it, a Subtask Fix CI. Fix CI's ancestors are [Ship v2, #launch, #main]."
+full_explanation: |-
+  A bounded Scope (`Lifetime::Bounded`) is an *errand*: a reply **Thread** (`BoundedKind::Thread`) or a **Task** (`BoundedKind::Task`). A Task whose parent is a Task is a Subtask (`ScopeTree::is_subtask`). It may branch from an **anchor** message in its parent.
+
+  The gates make sure it always has a parent Scope (`BoundedNeedsParentScope`), in the same Space (`CrossSpaceParent`), never its own ancestor (`Cycle`), and never deeper than `MAX_TREE_DEPTH = 16` ancestors (`TooDeep`). Moving a bounded Scope counts the whole subtree it carries.
+
+  When it finishes, blocks or asks, it sends a roll-up to its parent.
+related:
+  - ongoing-scope
+  - rollup-plan
+  - dual-task-dag
+modules:
+  - cognition/scope

@@ -1,0 +1,17 @@
+title: New-enemy problem
+pillars:
+  - runtime
+short_intuition: Someone is removed, then something new is shared, and a permission check that runs on slightly old data still lets the removed person see the new thing.
+real_life_example: "Tariq leaves `team:design` at Zookie 3. A replica still at Zookie 2 would say he may read `launch-notes`. Asked with `min_zookie` 3, it returns `StaleSnapshot { required: 3, actual: 2 }` instead."
+full_explanation: |-
+  Zanzibar (Pang and colleagues, 2019) gives two forms. Alice removes Bob from a folder and then adds new documents to it; a check against a copy that missed the removal shows Bob the documents. Or Alice removes Bob from a document and asks Charlie to add new content; a check that applies the old reader list to the new content shows it to Bob.
+
+  Both are a check on data older than a change the content depends on. The fix is causal ordering in Lamport's sense (1978): each change gets a number from a counter that only grows, the content stores the number it must respect, and a check runs only on data at least that new. In `opensecond-rebac` that number is a Zookie.
+
+  The crate enforces the comparison; the host must carry the token with the content and never reset the counter. Passing `None` turns the protection off.
+related:
+  - zookie
+  - fencing-token
+  - relationship-based-access-control
+modules:
+  - runtime/rebac

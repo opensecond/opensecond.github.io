@@ -1,0 +1,16 @@
+title: CPace and channel binding
+pillars:
+  - runtime
+short_intuition: CPace turns a short code that two people share into a strong key. Channel binding mixes in which machine the code is for, so it leads nowhere with any other.
+real_life_example: You type `ABCD-EFGH` for your server. If a fake server takes part in the exchange, its id is different, so the two sides end up with different keys and stop.
+full_explanation: |-
+  A short code can't be used as a key directly: whoever records the traffic could try every code at home. CPace is a password-authenticated key exchange (PAKE). Someone listening learns nothing to test codes against, and an active attacker gets one guess for each attempt.
+
+  The channel identifier is a value both sides put into the computation. In `opensecond-runtime-identity` it is `nspc sealed pair v1` and the machine's id, 56 bytes together. If the two sides name different machines, they get different keys.
+
+  The crate only writes these bytes. The exchange itself is the caller's job, and so is a limit on the number of attempts.
+related:
+  - noise-prologue
+  - dns-label-machine-id
+modules:
+  - runtime/identity

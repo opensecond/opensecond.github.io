@@ -1,0 +1,25 @@
+title: Commit-after-Persist
+pillars:
+  - connectors
+short_intuition: Never advance the cursor before downstream persistence finishes—so crashes replay cleanly instead of silently dropping events.
+real_life_example: During `sync_once`, `EventSink::emit_batch` writes 2 emails, then the process crashes before `put_cursor` runs. On restart, `ConnectorRuntime` re-pulls from the old cursor, spots both `ExternalIdentity` keys in `connector_dedupe`, emits zero duplicates, and commits the new cursor.
+full_explanation: |-
+  When two independent systems interact—an upstream SaaS API and a local or downstream store—you cannot wrap both in a single distributed two-phase commit. Updating the bookmark *before* saving events risks permanent silent data loss if the process crashes in between.
+
+  `ConnectorRuntime::persist_batch` therefore enforces strict **Commit-after-Persist** ordering on every page:
+  1. Filter out intra-page duplicates and persistent `StateStore::is_duplicate` hits.
+  2. Deliver fresh events durably via `EventSink::emit_batch(&fresh_events)`.
+  3. Record each delivered `ExternalIdentity` via `StateStore::mark_seen`.
+  4. Advance `StateStore::put_cursor(tenant, next_cursor)` **last**.
+
+  If a crash happens after Step 2 or Step 3, restarting replays `cursor_k`, deduplicates already-persisted identities, and finishes advancing `cursor_{k+1}` with zero lost messages.
+related:
+  - cursor-watermark
+  - at-least-once-vs-effectively-once
+  - external-identity
+  - wal-mode
+modules:
+  - connectors/core
+  - connectors/runtime
+  - connectors/sqlite
+  - connectors/architecture

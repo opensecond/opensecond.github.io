@@ -1,0 +1,18 @@
+title: Machine id in a DNS label
+pillars:
+  - runtime
+short_intuition: A machine's name, computed from its public key and short enough to be one part of a web address. The name itself says which key must answer.
+real_life_example: "`wbevqa4zoz3epcxkvfxrq45nuu6kbou6` can be used as `wbevqa4z….relay.example`. Whoever answers there has to show the key that hashes to it."
+full_explanation: |-
+  The id is the first 160 bits of a SHA-256 hash of the public key, written in base32: 5 bits to a character, so 32 characters of `a-z` and `2-7`.
+
+  DNS, the system that turns names into addresses, allows 63 characters between two dots (RFC 1035) and ignores upper and lower case. Hexadecimal of a full SHA-256 is 64 characters, one too many. Base64 relies on case. Base32 of 160 bits fits with room to spare.
+
+  Such an id is called self-certifying: no company has to vouch for it, because anyone can hash the key and compare. The price is that people can't remember it, so it travels in a link or a QR code.
+related:
+  - sha-256
+  - second-preimage
+  - birthday-bound
+  - relay
+modules:
+  - runtime/identity

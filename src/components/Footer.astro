@@ -1,0 +1,14 @@
+---
+import EclipseMark from './EclipseMark.astro';
+import { SITE } from '../consts';
+---
+
+<footer class="site-footer">
+  <span class="footer-brand"><EclipseMark size={16} /> © {new Date().getFullYear()} OpenSecond · MIT OR Apache-2.0</span>
+  <nav aria-label="Elsewhere">
+    <a href="/glossary/">Glossary</a>
+    <a href="/glossary.json">glossary.json</a>
+    <a href={SITE.main}>opensecond/opensecond</a>
+    <a href={SITE.org}>GitHub</a>
+  </nav>
+</footer>

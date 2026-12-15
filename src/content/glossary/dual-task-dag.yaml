@@ -1,0 +1,17 @@
+title: Dual Task DAG (Dominance & Precedence)
+pillars:
+  - cognition
+short_intuition: Separating parent-child goal decomposition (`Dominance`) from blocking dependencies (`Precedence`) across two cycle-checked directed acyclic graphs.
+real_life_example: "`Release v2` decomposes via `Dominance` into `API Gateway` and `Docs Refresh`, while `Precedence` keeps `Publish API changelog` out of `ready_steps()` until `Run load benchmark` turns `Done`."
+full_explanation: |-
+  Mixing parent-child subtasks and prerequisite blockers inside a single untyped graph blurs two incompatible meanings: completing a blocker unlocks sibling work, whereas decomposing a goal splits work into weighted children.
+
+  Following **Grosz & Sidner (1986)** intentional structure, `opensecond-focus` validates `Dominance` (`Parent -> Child`) and `Precedence` (`Blocking -> Blocked`) edges independently—rejecting self-loops and multi-hop cycles with exact `CycleDetected` paths.
+
+  Unsatisfied parent-frame `Precedence` blockers cascade down `Dominance` edges automatically, guaranteeing `ready_steps()` surfaces only truly unblocked actionable steps.
+related:
+  - weighted-progress-rollup
+  - act-r-activation
+  - discourse-focus-stack
+modules:
+  - cognition/focus

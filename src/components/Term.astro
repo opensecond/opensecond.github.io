@@ -1,0 +1,14 @@
+---
+import { getEntry } from 'astro:content';
+
+interface Props {
+  id: string;
+}
+
+const { id } = Astro.props;
+const entry = await getEntry('glossary', id);
+if (!entry) {
+  throw new Error(`Unknown glossary term id: "${id}"`);
+}
+---
+<button type="button" class="term-trigger" data-term-id={id} aria-haspopup="dialog" aria-expanded="false"><slot>{entry.data.title}</slot></button>

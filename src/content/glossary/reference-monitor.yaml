@@ -1,0 +1,17 @@
+title: Reference monitor
+pillars:
+  - runtime
+short_intuition: One small, always-consulted checkpoint that every action must pass through. It can't be skipped, can't be tampered with, and is small enough to check completely.
+real_life_example: Every request in the walkthrough, from a local test run to a $60.00 top-up, goes through `ReferenceMonitor::evaluate`, which answers `Allow`, `Deny` or `Elevate` and touches no network, disk or clock.
+full_explanation: |-
+  Anderson's 1972 report for the U.S. Air Force named three requirements for a reference monitor: **complete mediation** (it is invoked on every access), **tamper resistance** (the thing being checked can't change the checker), and **verifiability** (it is small and simple enough to be analysed and tested completely).
+
+  `ReferenceMonitor` meets them this way. `evaluate` validates the request, classifies its content, checks revocations and spend caps, then searches grants and policy, in that fixed order, before anything runs; `commit_authorized_effect` re-checks all of it before it counts a use or a spend. Fixed-core rules are re-validated on construction, on `set_rule`, and when a policy or grant is deserialized from JSON. And the whole monitor is a pure function of its inputs and an explicit `now: u64`, so property tests can run it hundreds of times per law.
+related:
+  - object-capability
+  - algebraic-elevation
+  - fixed-core-authority
+  - sans-io-crypto
+modules:
+  - runtime/capability
+  - runtime/vault

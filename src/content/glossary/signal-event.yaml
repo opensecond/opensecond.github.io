@@ -1,0 +1,23 @@
+title: SignalEvent
+pillars:
+  - connectors
+short_intuition: The single canonical envelope that every connector translates emails, chats, calendar invites, and docs into before downstream storage.
+real_life_example: "A raw Gmail JSON history payload and a Slack Socket Mode message both become `SignalEvent` structs carrying `tenant`, `external_id`, `thread_key`, `occurred_at_utc`, `received_at_utc`, `kind: Message`, `body`, and lazy `attachments`."
+full_explanation: |-
+  Upstream applications expose wildly different JSON shapes—nested MIME parts in Gmail, block-kit arrays in Slack, JIDs in WhatsApp, or ICS recurrence rules in Calendar. If downstream reasoning and memory crates had to understand every provider schema, adding one connector would touch the entire stack.
+
+  `opensecond_connector_core::SignalEvent` establishes one canonical inbound envelope:
+  - **Routing & identity:** `tenant: TenantKey`, `source`, `account`, `external_id`, optional `thread_key` and `sender_key`.
+  - **Bi-temporal clocks:** `occurred_at_utc` (upstream origin) and `received_at_utc` (ingestion wall time).
+  - **Structured content:** `kind: SignalKind` (`Message`, `CalendarEvent`, `Document`, `Task`, `Status`, `Custom`), normalized `headers`, plain/markdown `body`, lightweight `AttachmentRef` pointers, and lossless `metadata`.
+
+  Because every `SignalEvent` guarantees `validate()` invariants before leaving `ConnectorRuntime`, downstream siblings like `opensecond-ground` and `opensecond-wake` consume all sources identically.
+related:
+  - external-identity
+  - bitemporal-timestamps
+  - tenant-isolation
+  - cdc
+modules:
+  - connectors/core
+  - connectors/sqlite
+  - connectors/architecture

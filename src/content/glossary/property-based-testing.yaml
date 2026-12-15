@@ -1,0 +1,20 @@
+title: Property-based testing
+pillars:
+  - runtime
+short_intuition: Instead of checking a few hand-picked examples, state a rule that must hold for every input, and let the test generate many random inputs to try to break it.
+real_life_example: "`prop_reconcile_is_idempotent_across_timestamps_and_platforms` draws 48 random apps per run, across Linux, macOS and Windows, installs each on a `FakeHost`, and checks that a second `reconcile` plans zero actions."
+full_explanation: |-
+  A property is a sentence like "after installing, a second reconcile does nothing" or "after a failed migration, the old secret is byte-identical". The `proptest` crate generates inputs from strategies (a platform, a restart policy, random bytes, random timestamps), and when a case fails it shrinks it to the smallest input that still fails.
+
+  This only works cheaply when the code under test does no real I/O. `opensecond-install` plans against `&impl HostView`, so an in-memory `FakeHost` stands in for a whole machine, and each case runs in well under a second and gives the same result every run.
+related:
+  - idempotent-reconciliation
+  - sans-io-crypto
+modules:
+  - runtime/install
+  - runtime/capability
+  - runtime/durable
+  - runtime/vault
+  - runtime/rebac
+  - runtime/fleet
+  - runtime/agent-turn

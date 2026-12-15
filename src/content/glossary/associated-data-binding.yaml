@@ -1,0 +1,18 @@
+title: Associated-data binding
+pillars:
+  - runtime
+short_intuition: The label of where a ciphertext belongs is fed into its authentication tag. Move the ciphertext to another label and the tag no longer checks.
+real_life_example: The epoch-2 blob of `openai-api-key` is renamed to `stripe-live-key`, labels and all. Unsealing it as `stripe-live-key` rebuilds the 93-byte associated data with the new name, and the result is `Err(AEAD authentication failed)`.
+full_explanation: |-
+  Rogaway (2002) formalised authenticated encryption with associated data (AEAD). The associated data is neither encrypted nor stored in the ciphertext, but the tag covers it, so decryption fails unless the caller supplies exactly the same bytes.
+
+  `opensecond-vault` binds the slot this way. `payload_aad` encodes the domain tag `nspc-vault-payload-aad-v1`, the vault ID, the secret name, the version and the payload epoch; `dek_aad` adds the current key epoch. Every field is length-prefixed, so different slots always give different bytes. `unseal_secret` computes the associated data from the slot the caller expects, not from the one the blob claims.
+
+  The binding stops a ciphertext from being moved or downgraded. It doesn't stop an old, genuine ciphertext for the same slot from being served again; that needs rollback protection.
+related:
+  - envelope-encryption
+  - canonical-encoding
+  - length-prefix-framing
+  - rollback-protection
+modules:
+  - runtime/vault

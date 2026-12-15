@@ -1,0 +1,18 @@
+title: Idempotent reconciliation
+pillars:
+  - runtime
+short_intuition: Compare what should be there with what is there, and act only on the difference. Run it twice and the second run does nothing.
+real_life_example: The first `reconcile` on a fresh host plans 18 actions. Ten minutes later, at a different timestamp, the same call plans 0.
+full_explanation: |-
+  Each action `reconcile` can emit has a guard, a yes-or-no question about the host: does the directory exist, does the file hash to the expected digest with the expected mode, is the service enabled and running. An action is emitted only when its guard is false.
+
+  Applying an action makes its guard true, and no other action in the same plan makes it false again, because `validate` gives every managed item its own path. So after one pass every guard holds, and the next pass is empty: `apply(apply(H)) = apply(H)`.
+
+  The receipt's timestamp is excluded from the comparison. Otherwise every run would rewrite the receipt and the installation would never settle.
+related:
+  - install-receipt
+  - drift-detection
+  - property-based-testing
+modules:
+  - runtime/install
+  - runtime/durable

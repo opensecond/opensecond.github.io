@@ -1,0 +1,20 @@
+title: Supersession
+pillars:
+  - cognition
+short_intuition: Replacing an active claim non-destructively by closing its valid timeline and preserving it in history.
+real_life_example: When `v0.10` ships on Wednesday, `v0.9` is not deleted—its end time is closed at Wednesday 15:00 while `v0.10` takes over.
+full_explanation: |-
+  In destructive CRUD systems, updating a field overwrites the old row and erases evidence that anyone ever relied on it. Supersession replaces that erasure with an explicit state transition: the older claim moves from `Active` to `Superseded`, receives a `superseded_at` transaction timestamp, and closes its `valid_until` boundary.
+
+  Supersession happens in `opensecond-revision` for two clean reasons: either an incoming claim has strictly higher `Authority` rank, or it represents genuine forward valid-time succession (`new.valid_from > old.valid_from` on an open-ended functional slot under `allow_equal_authority_succession`).
+
+  Because the older claim stays in the ledger with a closing timestamp, historical queries still work and the Doyle TMS engine can walk every downstream dependency that relied on the retired fact.
+related:
+  - bitemporal
+  - epistemic-entrenchment
+  - doyle-tms
+  - invalidation-event
+  - epistemic-pruning
+modules:
+  - cognition/revision
+  - cognition/compact

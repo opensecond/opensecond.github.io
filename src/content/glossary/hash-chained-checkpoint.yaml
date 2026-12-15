@@ -1,0 +1,18 @@
+title: Hash-chained checkpoint
+pillars:
+  - runtime
+short_intuition: Each progress record includes the fingerprint of the record before it, so changing or removing an old record breaks every link after it.
+real_life_example: "In the golden chain for `task:5595`, checkpoint 2 stores `e1c00145…`, the digest of checkpoint 1, and checkpoint 3 stores `72be1b51…`, the digest of checkpoint 2. Edit checkpoint 1 and loading fails with `BrokenChain { seq: 2, .. }`."
+full_explanation: |-
+  A `Checkpoint` is hashed with SHA-256 over a length-prefixed encoding tagged `nspc-durable-checkpoint-v1`: the work ID, sequence number, fence, time, payload digest, the previous checkpoint's digest (or a `0x00` byte for the first) and a summary.
+
+  `CheckpointLog::append` adds an entry only for the current lease holder and only if the log's length matches the item's `last_checkpoint_seq`. `verify_chain`, which also runs on load, requires sequence numbers 1, 2, 3 without gaps, non-zero fences that never go down, a correct link to each previous digest and a non-blank summary.
+
+  A chain proves that each entry follows the one before, not that nothing came after: cutting off the tail is caught by `last_checkpoint_seq` on the next append, or by a head digest kept elsewhere.
+related:
+  - sha-256
+  - canonical-encoding
+  - length-prefix-framing
+  - fencing-token
+modules:
+  - runtime/durable

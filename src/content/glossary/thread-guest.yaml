@@ -1,0 +1,15 @@
+title: Thread guest
+pillars:
+  - runtime
+short_intuition: "Someone let into one reply thread or one task conversation, and nothing above it: not the channel it hangs under, not the channel's other threads, not the space."
+real_life_example: In a thread under `#launch`, Dana writes "@auditor @assistant check the numbers." The auditor isn't in the channel, so it becomes a guest of that thread and answers, and both agents move to the thread's own session lane so the auditor never reads the channel's session.
+full_explanation: |-
+  A guest narrows a conversation's audience: everyone in the parent channel can see the thread, but the guest can see only the thread. So anything shared between the thread and its parent, such as a model session, must stop being shared the moment a guest arrives. `opensecond-agent-turn` resolves lanes again on the very message that lets the guest in.
+
+  Only a person's mention makes a guest. If an agent or an event mentions an outsider in a thread, the router asks the person instead, so agents can't widen who reads a conversation on their own. A guest on a channel is refused: sharing a whole channel means making someone a member.
+related:
+  - audience-containment
+  - mention-precedence
+  - lane-key
+modules:
+  - runtime/agent-turn

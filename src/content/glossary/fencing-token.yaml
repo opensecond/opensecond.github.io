@@ -1,0 +1,18 @@
+title: Fencing token
+pillars:
+  - runtime
+short_intuition: A number that goes up by one every time ownership changes hands. Every write carries the number it was issued with, and anything older than the newest is refused.
+real_life_example: "`worker-a` holds fence 1, then `worker-b` takes over with fence 2. When `worker-a` wakes up and tries to complete the task, it gets `StaleFence { presented: FenceToken(1), current: FenceToken(2) }`."
+full_explanation: |-
+  Kleppmann (2016) showed why a lock or lease can't protect a resource by itself: the holder can be paused between checking its lease and writing, and its write lands after someone else took over. The fix is for the resource to check a token that grows with every handover.
+
+  Each `WorkItem` keeps `current_fence`, which starts at `FenceToken::ZERO` and is set to the next value by every `acquire_lease`, using checked addition. Every fenced function (`renew_lease`, `release_lease`, `complete_work`, `suspend_work`, `fail_work`, `cancel_work`, `CheckpointLog::append`, `OutboxLedger::enqueue_fenced`) requires the presented fence to equal `current_fence`.
+
+  The stale check runs first, before the terminal-state check, so a zombie is told it is stale even after the new holder has finished. A fence from the future is refused too: only the exact current value passes.
+related:
+  - time-bounded-lease
+  - zombie-writer
+  - hash-chained-checkpoint
+modules:
+  - runtime/durable
+  - runtime/fleet

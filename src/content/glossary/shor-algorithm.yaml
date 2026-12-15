@@ -1,0 +1,17 @@
+title: Shor's algorithm
+pillars:
+  - runtime
+short_intuition: A method for a quantum computer that finds the private key from the public key. No machine today is large enough to run it on real keys, but one may come.
+real_life_example: On the day such a computer exists, whoever has your server's public key can sign as your server. The move to new keys has to happen before that day.
+full_explanation: |-
+  Peter Shor published it in 1994. It solves factoring and discrete logarithms quickly, the two problems that RSA, ECDSA and Ed25519 rest on.
+
+  Hash functions suffer much less. Grover's algorithm speeds up a search by a square root: a second preimage for 160 bits goes from about `2^160` steps to about `2^80`, which have to run one after another.
+
+  A signature that was checked today isn't harmed by a computer built later. The danger is in keys that are still trusted on that day. So each prefix carries a version: `v2` statements with a post-quantum or hybrid key can be introduced by a handover that the old key signs while it can still be trusted.
+related:
+  - ed25519
+  - key-handover
+  - second-preimage
+modules:
+  - runtime/identity

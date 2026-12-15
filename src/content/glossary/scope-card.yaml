@@ -1,0 +1,17 @@
+title: Scope Card
+pillars:
+  - cognition
+short_intuition: A short, current summary of one conversation that other conversations read instead of its transcript.
+real_life_example: "Ship v2's Card reads \"Release v2 on Friday. Blocked on CI only: the macOS job times out on the cache step.\" Fix CI reads those 84 characters, not 300 messages."
+full_explanation: |-
+  Each Scope keeps a **Card** of at most `CARD_MAX_CHARS = 1,500` characters: its goal, what is decided and what is open. `validate_card` trims it and refuses an empty or too-long Card (`CardRefusal::Empty`, `CardRefusal::TooLong`).
+
+  Three reasons for a Card instead of the transcript: it is bounded, so cost is predictable; it is the summary the conversation chose, so it fights context rot; and it is a clean boundary for a fresh session, so nothing older than the Card has to be replayed.
+
+  The limit counts Unicode scalar values, not bytes, so an Arabic Card gets the same room as an English one.
+related:
+  - context-rot
+  - boot-context
+  - anti-drift-checkpoint
+modules:
+  - cognition/scope

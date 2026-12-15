@@ -1,0 +1,17 @@
+title: Zeroize
+pillars:
+  - runtime
+short_intuition: Overwrite a secret with zeros as soon as you're done with it, so it doesn't lie around in memory waiting for somebody to find it.
+real_life_example: When the program drops a `SecretKey`, its 32 bytes become `00 00 00 …` before the memory is given back.
+full_explanation: |-
+  Freeing memory doesn't clear it. The old bytes stay until something else writes there, and can turn up in a crash report or through a bug that reads too far.
+
+  Writing zeros by hand isn't enough either: the compiler sees that nobody reads them and removes the write. The `zeroize` crate uses writes the compiler must keep.
+
+  It makes the window shorter but doesn't close it. Copies left in registers or on the stack, memory the system moved to disk, and an attacker who reads the process while it runs are all out of its reach.
+related:
+  - constant-time-comparison
+  - ed25519
+modules:
+  - runtime/identity
+  - runtime/vault

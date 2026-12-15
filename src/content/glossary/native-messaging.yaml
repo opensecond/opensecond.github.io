@@ -1,0 +1,16 @@
+title: Native Messaging
+pillars:
+  - runtime
+short_intuition: "The way a browser extension talks to a program on the computer: the browser reads a small JSON manifest, starts the program, and passes messages over its standard input and output."
+real_life_example: The manifest `dev.opensecond.host.json` points at `bin/opensecond`. Chrome's copy lists `allowed_origins`; Firefox's lists `allowed_extensions`. Each browser refuses the other's key.
+full_explanation: |-
+  Each message is a 4-byte length followed by JSON. The browser only starts the program for extensions named in the manifest's allowlist, and only finds the manifest in a fixed per-browser, per-platform directory, or through a registry key on Windows.
+
+  Chromium-family browsers (Chrome, Chromium, Brave, Edge) require `allowed_origins`; Firefox requires `allowed_extensions`. `render_manifest` emits one or the other, never both, and `AppSpec::validate` requires the matching list to be non-empty for every browser a spec targets.
+
+  The manifest's SHA-256 goes into the install receipt, so a stale manifest pointing at a deleted path shows up as drift.
+related:
+  - install-receipt
+  - drift-detection
+modules:
+  - runtime/install

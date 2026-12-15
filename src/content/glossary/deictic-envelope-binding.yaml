@@ -1,0 +1,15 @@
+title: Deictic Envelope Binding
+pillars:
+  - cognition
+short_intuition: Deterministically anchoring `"I"`, `"you"`, `"tomorrow"` (and their Arabic forms *ana*, *inta*, *bukra*), plus URLs, emails, PRs, and task keys from the envelope before any LLM runs—without ever dropping human prose.
+real_life_example: When Rami writes the Levantine Arabic message *ana rah tabe3 el-shahne OPS-42 bukra* ("I'll follow up on shipment OPS-42 tomorrow") on `2026-12-06`, `resolve_deictic_bindings()` binds *ana* (I) `-> "Rami"` and *bukra* (tomorrow) `-> "2026-12-07"`, while `DeterministicKeyExtractor` adds `task_key:OPS-42`.
+full_explanation: |-
+  Pronouns and relative dates like `"I"`, `"you"`, or the Arabic *ana* (I) and *bukra* (tomorrow) become meaningless strings (`entity: "I"`) if stored directly in a graph database. At the same time, stripping raw prose down to extracted IDs loses conversational nuance.
+
+  `opensecond-perceive` runs two strictly additive pre-model passes on every `PerceptionEnvelope`: `resolve_deictic_bindings()` maps first- and second-person markers to concrete sender/recipient `ExternalKey`s and anchors English/Arabic relative dates to UTC calendar dates, while `DeterministicKeyExtractor` tags URLs, emails, PR refs, task keys, and ISO dates with exact UTF-8 byte offsets.
+related:
+  - external-key
+  - verbatim-utf8-span-grounding
+  - sans-io-perception
+modules:
+  - cognition/perceive

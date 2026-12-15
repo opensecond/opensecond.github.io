@@ -1,0 +1,20 @@
+title: Change Data Capture (CDC)
+pillars:
+  - connectors
+short_intuition: Reading only what changed since the last bookmark instead of re-downloading the entire mailbox or database every time.
+real_life_example: Instead of fetching all 80,000 messages in `owner@example.com`, Gmail History CDC asks only for deltas after `historyId = hist-500` and receives the 3 emails that arrived while your laptop slept.
+full_explanation: |-
+  Change Data Capture (**CDC**) is the ingestion pattern of reading an append-only stream of mutations—new emails, edited threads, Slack channel posts, or database row writes—starting strictly from a saved sequence bookmark rather than scanning full tables on every cycle.
+
+  In `opensecond-connector-core`, connectors expose incremental CDC through `IngestConnector::pull(tenant, cursor, secrets)`. When `cursor` is `None`, the connector performs a bounded initial backfill; once a `Cursor` is saved, every subsequent call requests only deltas newer than `cursor.token` and returns an updated `SyncBatch { events, next_cursor, has_more }`.
+
+  Pairing incremental CDC with `ExternalIdentity` deduplication makes recovery after sleep, deployments, or partial crashes both fast and safe: you only pull the small delta window since the last committed checkpoint.
+related:
+  - cursor-watermark
+  - push-hint-cursor-pull
+  - cursor-expiration
+  - signal-event
+modules:
+  - connectors/core
+  - connectors/runtime
+  - connectors/architecture

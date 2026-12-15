@@ -1,0 +1,17 @@
+title: 3-Way Bayes Risk Gate
+pillars:
+  - cognition
+short_intuition: A two-cutoff decision rule (`SpawnNew | Defer | Link`) derived directly from asymmetric error costs so uncertain matches wait instead of corrupting clusters.
+real_life_example: "Under `Standard` costs (`C_FM = 20`, `C_FS = 6`, `C_D = 2`), `T_low = 0.333` and `T_high = 0.90`: bare `'Alex'` at `p = 0.506` defers instead of false-merging."
+full_explanation: |-
+  A binary match threshold assumes false merges and false splits hurt equally—which is never true in real systems, where one bad merge (`C_FM`) contaminates every downstream claim slot. Adding an explicit `Defer` action (`C_D`) yields closed-form optimal cutoffs minimizing Bayes expected risk:
+
+  `T_low = C_D / C_FS` and `T_high = 1 - C_D / C_FM`.
+
+  Scores `p <= T_low` spawn a fresh entity (`SpawnNew`), scores `p >= T_high` merge (`Link`), and scores inside `(T_low, T_high)` hold in a provisional `Defer` cluster. When deferring becomes costlier than acting (`T_low >= T_high`), the policy collapses algebraically to the exact 2-way threshold `T* = C_FM / (C_FM + C_FS)`.
+related:
+  - ece-calibration
+  - external-key
+  - collective-entity-resolution
+modules:
+  - cognition/ground

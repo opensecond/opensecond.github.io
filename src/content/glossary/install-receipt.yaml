@@ -1,0 +1,17 @@
+title: Install receipt
+pillars:
+  - runtime
+short_intuition: A JSON file the installer writes last, listing every file and link it created with its SHA-256 and mode. It is the app's own record of what belongs to it.
+real_life_example: "`install-receipt.json` lists `bin/opensecond` as a `binary` with digest `08a10f0e…` and mode `executable`. Uninstall removes exactly what it lists, and nothing else."
+full_explanation: |-
+  An `InstallReceipt` holds the receipt format version, the app id and version, the state schema version, the platform, the paths of the binary and state directories, and a sorted list of managed entries, services and Native Messaging registrations.
+
+  It has one spelling: sorted entries, lowercase hex digests, deterministic pretty JSON. `InstallReceipt::matches_desired` compares every field except `installed_at_unix_secs`, so running the installer again later doesn't rewrite it.
+
+  The receipt is what makes `doctor` and uninstall possible without guessing. Scanning directories can't tell an installed file from one the user put next to it; the receipt can.
+related:
+  - drift-detection
+  - idempotent-reconciliation
+  - sha-256
+modules:
+  - runtime/install

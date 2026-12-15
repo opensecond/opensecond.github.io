@@ -1,0 +1,17 @@
+title: Stage 0 ExternalKey
+pillars:
+  - cognition
+short_intuition: A deterministic `(kind, value)` identifier that links identical items or blocks incompatible ones before any scorer runs.
+real_life_example: Matching `github_repo:org/checkout-api` links instantly with zero model calls, while exclusive `deploy_env:production` vs `deploy_env:demo` blocks merging forever.
+full_explanation: |-
+  Probabilistic entity resolution should never guess when a structured identifier already exists. An `ExternalKey` pairs a normalized namespace (`kind`), a value (`value`), and an exclusivity flag (`exclusive: bool`).
+
+  During **Stage 0** inside `opensecond-ground`, matching `(kind, value)` keys with compatible `EntityType` link deterministically (`scorer_invoked = false`), while differing values on an `exclusive` key or clashing concrete `EntityType`s immediately emit a permanent `Cannot-Link` guard.
+
+  If a late-arriving exclusive key reveals a conflict inside a previously merged cluster, `detect_internal_cluster_conflict` triggers an automatic cluster split and isolates the incompatible mentions.
+related:
+  - must-link-cannot-link
+  - reversible-split
+  - bayes-risk-gate
+modules:
+  - cognition/ground

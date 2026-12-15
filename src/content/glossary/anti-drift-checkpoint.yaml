@@ -1,0 +1,18 @@
+title: Anti-Drift Checkpoint
+pillars:
+  - cognition
+short_intuition: Building fresh session checkpoints directly from stored raw items and blocking summaries-of-summaries.
+real_life_example: Calling `compile_checkpoint_with_summarizer` on an existing `Summary` item (`generation = 1`) fails immediately with `RecursiveSummaryDrift` instead of blurring exact numbers.
+full_explanation: |-
+  When an LLM summarizes a previous summary (`H -> Z1 -> Z2 -> ... -> Zg`), the **Data Processing Inequality** (`I(H; Y) >= I(Z1; Y) >= ... >= I(Zg; Y)`) guarantees that lost precision can never return—edge constraints, thresholds, and negative rules erode monotonically like a game of telephone.
+
+  `opensecond-compact` prevents recursive drift structurally. First, `compile_checkpoint` assembles cold-reset Markdown checkpoints directly from persistent raw records organized into `system_rules`, `active_constraints`, `open_conflicts`, `active_tasks`, `recent_turns`, and `evicted_pointers`—needing **zero prose generation** by default.
+
+  Second, whenever an optional `Summarizer` is used, `validate_anti_drift` enforces `summary_generation == 0 && kind != ItemKind::Summary`, guaranteeing every generated digest stays anchored directly to original source evidence (`generation <= 1`).
+related:
+  - information-bottleneck
+  - kv-cache-stratification
+  - prefix-stability
+  - disk-pointer
+modules:
+  - cognition/compact

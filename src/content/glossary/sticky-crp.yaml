@@ -1,0 +1,17 @@
+title: Sticky-CRP Turn Routing
+pillars:
+  - cognition
+short_intuition: A Bayesian Chinese Restaurant Process prior with stickiness `kappa` on the active focus frame so one passing side-word never causes topic thrashing.
+real_life_example: While debugging `Hotfix Latency Bug`, a turn reading `'Verify gateway metrics on pool timeout trace'` touches two words from `Release v2`, yet `kappa = 2.5` holds `Hotfix` (`P = 0.718`) instead of flipping.
+full_explanation: |-
+  Standard similarity or plain Chinese Restaurant Process (`CRP`) routers treat every incoming message purely by lexical overlap or cluster size—causing rapid back-and-forth thrashing whenever a sentence echoes a word from a paused task.
+
+  Modeled after the **Sticky HDP-HMM** (**Fox et al., 2011**) and online change-point detection (**Adams & MacKay, 2007**), **Sticky-CRP** adds self-transition stickiness `kappa` to the active top-of-stack frame and a smaller return bonus `stack_return_bonus` to suspended frames on the stack.
+
+  Evaluating only the top shortlist prevents new-topic probability `P(new)` from shrinking as historical frames accumulate, ensuring genuine switches still flip cleanly whenever content evidence outweighs `kappa`.
+related:
+  - discourse-focus-stack
+  - three-way-routing-gate
+  - candidate-promotion-gate
+modules:
+  - cognition/focus

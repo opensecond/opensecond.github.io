@@ -1,0 +1,16 @@
+title: Typed Tier 1 Signal Classifier
+pillars:
+  - cognition
+short_intuition: A small System-1 classifier emitting three typed numbers (category odds, urgency score, action probability) only for ambiguous signals.
+real_life_example: On an unknown `"Overdue invoice warning"` email, `SignalClassifier` emits `Choice = (0, 0, 0.10, 0.55, 0.35)`, `Score u = 0.75` (`tau = 1800 s`), and `action_needed_prob = 0.90`.
+full_explanation: |-
+  Instead of asking a slow reasoning LLM to read every ambiguous email or group message, `opensecond-wake` defines a `SignalClassifier` hexagonal port compatible with tiny constrained models (such as TypeSafe Jev or a fast local classifier).
+
+  The classifier outputs three strictly typed fields rather than free-form prose: a 5-class probability vector **`Choice`** (`Noise`, `Fyi`, `Coordination`, `ActionRequired`, `Critical`), an **`urgency_score`** `u in [0, 1]` mapped smoothly via `tau(u) = 14400 * 2^(-4u)` (`4h` down to `15m`), and **`action_needed_prob`** `p_cls` (`Noul`).
+
+  `opensecond-wake` ships with a deterministic zero-I/O `DeterministicStubClassifier` for tests and offline builds (`default = []`), letting production hosts plug in any real local or constrained model behind the port.
+related:
+  - salience-cascade
+  - value-of-computation
+modules:
+  - cognition/wake

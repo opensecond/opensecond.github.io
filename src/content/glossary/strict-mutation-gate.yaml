@@ -1,0 +1,15 @@
+title: Strict Mutation Gate
+pillars:
+  - cognition
+short_intuition: Quarantining every emitted claim unless `should_mutate_belief`, speech act, epistemic modality, open-proposal context, literal social tone, pronoun resolution, and UTF-8 span grounding all pass together.
+real_life_example: "Small `1.7B` models frequently emit `claims[]` even while outputting `should_mutate_belief: false`—causing `95.0%` (`19/20`) trap poisoning if ingested unfiltered vs `10.0%` (`2/20`) gated (`5.0%` on `Q8_0`) and `0.0%` with margin escalation."
+full_explanation: |-
+  Autoregressive decoders do not automatically erase `claims[]` just because an earlier boolean field evaluated to `false` or `modality` was marked `NonLiteral`. Simply parsing `claims[]` whenever non-empty poisons memory with jokes, conditional `"if we ship..."` remarks, and ambient `"sounds good"` backchannels.
+
+  `evaluate_mutation_gate()` enforces six invariant rules in sequence: `should_mutate_belief == true`, a mutating `DialogueAct`, assertive `EpistemicModality`, non-empty `open_proposals` for `Confirm`, literal Track B tone, and per-claim UTF-8 span + resolved entity checks—routing blocked items to `quarantined_claims` with exact reasons.
+related:
+  - dual-track-perception
+  - verbatim-utf8-span-grounding
+  - risk-coverage-cascade
+modules:
+  - cognition/perceive

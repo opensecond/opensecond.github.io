@@ -1,0 +1,17 @@
+title: Two-factor key derivation
+pillars:
+  - runtime
+short_intuition: "The vault key is made from two things: a passphrase you remember and a long random key your device holds. Steal either one alone and you still can't open the vault."
+real_life_example: "`derive_vault_kek` stretches `correct-horse-battery-staple` with Argon2id, appends the 256-bit recovery key `NSPC-CEIR-…-X4F6`, and runs both through HKDF-SHA256. Flip one bit of either and unsealing fails with `AuthenticationFailed`."
+full_explanation: |-
+  A password hash such as Argon2id (RFC 9106) makes every guess slow and memory-hungry, but a passphrase with 40 bits of entropy is still only 2^40 guesses. Following Saltzer and Schroeder's separation of privilege, and the two-secret design used by 1Password, `opensecond-vault` mixes in a second, independent secret: a 256-bit recovery key generated on the device.
+
+  The KEK is HKDF-SHA256 keyed with the salt over `S || R`, where `S` is the Argon2id output and `R` the recovery key, and the info string binds the domain tag `nspc-vault-kek-v1` and the Argon2 memory, pass and lane settings. A breach of the cloud alone leaves 2^256 to guess; an attacker who also stole the device must still pay one Argon2id evaluation per passphrase guess.
+
+  The recovery key is written as `NSPC-` and 14 groups of 4 Base32 characters, 74 characters in all, carrying a 24-bit checksum that catches typos.
+related:
+  - envelope-encryption
+  - privilege-separation
+  - sha-256
+modules:
+  - runtime/vault

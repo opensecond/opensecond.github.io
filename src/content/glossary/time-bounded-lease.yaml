@@ -1,0 +1,17 @@
+title: Time-bounded lease
+pillars:
+  - runtime
+short_intuition: A lock with an end time. The holder may act until it runs out and can renew it while alive; if the holder dies, nobody has to notice, because the lease simply ends.
+real_life_example: "`worker-a` takes `lease-a` on `task:5595` at 1800000000 with a 30-second TTL. It is active up to 1800000029 and expired from 1800000030 on, so after the worker freezes the task is reclaimed without anyone detecting the freeze."
+full_explanation: |-
+  Gray and Cheriton (1989) introduced leases for distributed file caches: instead of a lock that lasts until it is released, a server grants rights for a fixed term. A crashed or cut-off holder costs at most one term, not forever.
+
+  In `opensecond-durable` a `Lease` is active on the half-open interval `[acquired_at, expires_at)`, so at exactly `expires_at` it has already ended and two leases are never active at once. `acquire_lease` works only from `Pending`; `renew_lease` moves `expires_at` to `now + ttl` while keeping the lease ID and fence. An expired lease is not free for the taking: only `reconcile` moves it back to `Pending`, with a backoff, or ends the task when attempts run out.
+
+  A lease alone doesn't stop a slow holder that wakes up after its term and keeps writing. That needs a fencing token.
+related:
+  - fencing-token
+  - zombie-writer
+  - level-triggered-reconciliation
+modules:
+  - runtime/durable

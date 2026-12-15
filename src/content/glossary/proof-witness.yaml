@@ -1,0 +1,18 @@
+title: Proof witness
+pillars:
+  - runtime
+short_intuition: "Instead of a bare yes, the check hands back the path that justified it: which tuples, which branches, which parent."
+real_life_example: "Nadia's approval on `room:prod-deploy` comes with an `Intersection` proof of two branches: membership through `space:eng-ops`'s owner, and the direct `approver` tuple. Its canonical form is 612 bytes with SHA-256 `f0a98fbc…4adb`."
+full_explanation: |-
+  `opensecond-rebac` returns a `ProofWitness` with every positive check and none with a denial. It is a tree with one node kind per operator: `DirectTuple`, `WildcardTuple`, `UsersetMembership`, `ComputedUserset`, `TupleToUserset`, `Union` with the index of the branch that matched, `Intersection` with a proof for every branch, and `Exclusion` with the base proof.
+
+  Every tuple in a witness was read from the snapshot, so a witness is sound by construction; a property law checks it on random graphs. Its canonical bytes start with the tag `nspc-rebac-witness-v1`, then one kind byte per node, `01` to `08`, and length-prefixed fields, so its SHA-256 digest identifies the exact proof.
+
+  A witness proves the answer follows from the rules and the tuples. It can't tell you whether the rules were the ones you meant.
+related:
+  - userset-rewrite
+  - canonical-encoding
+  - domain-separation
+  - relation-tuple
+modules:
+  - runtime/rebac

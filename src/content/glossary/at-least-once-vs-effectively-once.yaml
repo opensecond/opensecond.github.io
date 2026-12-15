@@ -1,0 +1,21 @@
+title: At-Least-Once vs Effectively-Once
+pillars:
+  - connectors
+short_intuition: Upstream delivery and worker retries happen at least once, while durable deduplication ensures downstream sinks observe each event effectively once.
+real_life_example: An overlapping Gmail lookback window replays `gm-101` twice; `ConnectorRuntime` filters the duplicate via `StateStore::is_duplicate`, and `SqliteStore` backs it with a `UNIQUE` index on `connector_events`, so `OpenSecond Cognition` sees `gm-101` exactly once.
+full_explanation: |-
+  True end-to-end "exactly-once" network transmission across separate third-party APIs is impossible because packets drop and processes crash after sending or receiving. Reliable pipelines instead compose **at-least-once transport** with **idempotent storage** to yield **effectively-once semantics** at the sink.
+
+  In OpenSecond Connectors, upstream pulls and crash recoveries intentionally allow at-least-once replay (`cursor_k` stays pinned until persistence succeeds). Two defense layers turn that replay into effectively-once delivery:
+  - **Runtime filter:** `ConnectorRuntime::filter_fresh_events` checks a within-batch `BTreeSet` plus `StateStore::is_duplicate(tenant, &identity)` before calling `EventSink::emit_batch`.
+  - **Sink uniqueness:** Durable sinks like `SqliteStore` enforce `UNIQUE (scope, connection_id, source, account, external_id)` with `INSERT OR IGNORE`, guaranteeing zero duplicate rows even if a crash occurs between `emit_batch` and `mark_seen`.
+related:
+  - commit-after-persist
+  - external-identity
+  - idempotency-key
+  - wal-mode
+modules:
+  - connectors/core
+  - connectors/runtime
+  - connectors/sqlite
+  - connectors/architecture

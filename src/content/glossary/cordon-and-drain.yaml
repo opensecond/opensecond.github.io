@@ -1,0 +1,14 @@
+title: Cordon and drain
+pillars:
+  - runtime
+short_intuition: Close a machine to new work without stopping what it is already doing, then wait for its jobs to finish before touching it.
+real_life_example: "`drain` on `macbook-m4` with one job running gives `Draining`. When the host removes the last job, the node emits `DrainCompleted` and becomes `Cordoned`, and stays closed until someone calls `uncordon`."
+full_explanation: |-
+  Kubernetes popularized the pair: `kubectl cordon` marks a node unschedulable, and `kubectl drain` also evicts its workloads so the node can be serviced. The operator's intent is kept separate from the node's health.
+
+  `NodeRecord` stores this intent as `AdminMode` (`Active`, `Draining` or `Cordoned`), apart from liveness and admission. Because the intent is sticky, a cordoned node that drops offline and comes back returns to `Cordoned`, not `Ready`. A draining node with no jobs left becomes `Cordoned` and emits `DrainCompleted`, and `uncordon` from either mode returns it to `Active`.
+related:
+  - level-triggered-reconciliation
+  - phi-accrual-failure-detector
+modules:
+  - runtime/fleet

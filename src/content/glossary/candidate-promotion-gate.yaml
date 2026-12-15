@@ -1,0 +1,17 @@
+title: Candidate Promotion Gate
+pillars:
+  - cognition
+short_intuition: Holding a single off-topic remark in a provisional candidate bucket until recurring turns reinforce it enough to earn a real `FocusFrame`.
+real_life_example: "A one-off message `'Weekly Budget Review: check Q4 travel receipts'` becomes a `CandidateFrame` (`reinforcements = 1`) leaving the stack untouched, while two turns on `'Research Paper Draft'` promote it (`reinforcements = 2`)."
+full_explanation: |-
+  Spawning a permanent task frame on the first off-topic tangent floods the workspace and focus stack with dead one-line threads like lunch plans or passing reminders.
+
+  The **Candidate Promotion Gate** routes novel off-topic turns into lightweight `CandidateFrame` records first. When later turns match the same keywords or centroid embedding (`jaccard >= candidate_match_threshold`), the candidate reinforces (`reinforcements += 1`).
+
+  Only once reinforcements reach `promotion_threshold` (default `2`)—or an explicit `promote_candidate` call occurs—does it materialize into a full `FocusFrame` and push onto the focus stack.
+related:
+  - three-way-routing-gate
+  - sticky-crp
+  - discourse-focus-stack
+modules:
+  - cognition/focus

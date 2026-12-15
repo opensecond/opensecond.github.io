@@ -1,0 +1,17 @@
+title: Cycle-safe memoization
+pillars:
+  - runtime
+short_intuition: Remember answers you've already worked out, but never one that was cut short by a loop, because that answer is only true from where you were standing.
+real_life_example: "`g1` contains `g2` and `g3`, `g2` contains `g1`, Alice is in `g3`, and the block list is `g2`. A memo that caches \"Alice isn't in `g2`\" from inside the loop lets her in; `opensecond-rebac` doesn't cache it, re-checks `g2`, and denies her."
+full_explanation: |-
+  Michie (1968) called a function that remembers its results a memo function. Graph evaluation needs one: a ladder of k diamonds costs 2^(k+2) − 3 node visits without a memo and 4k + 1 with it.
+
+  Loops complicate it. The evaluator cuts a loop by treating a pair `(object, relation)` already on the current path as "not proved here". An answer computed beneath such a cut depends on the path, so caching it can poison a later visit from elsewhere, and with an `Exclusion` that can fail open. `opensecond-rebac` caches a result only when no cut happened beneath it (`!hit_cycle`), which keeps the sharing for acyclic parts and stays correct around loops.
+
+  A cache hit still counts against `max_nodes`, so a graph built to share nodes can't stretch the budget.
+related:
+  - userset-rewrite
+  - proof-witness
+  - property-based-testing
+modules:
+  - runtime/rebac

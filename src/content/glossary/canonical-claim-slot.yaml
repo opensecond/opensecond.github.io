@@ -1,0 +1,20 @@
+title: Canonical Claim Slot
+pillars:
+  - cognition
+short_intuition: The exact shared address where competing statements about the same thing meet and get compared.
+real_life_example: Writing `("App Release", "latest_version")` in a shared notebook guarantees both teammates update the exact same line instead of two unrelated notes.
+full_explanation: |-
+  Before any system can spot a contradiction, two assertions have to agree on what question they are answering. A canonical claim slot gives every claim a unique, structured coordinate made of four parts: tenant or workspace (`ScopeId`), thing (`EntityKey`), property (`AttributeKey`), and multiplicity rule (`Cardinality`).
+
+  Think of it as a labeled row in an engineering ledger. If one service updates `("repo:cognition", "latest_release")` while another updates `("cognition", "version")`, they never collide—not because their values agree, but because their addresses do not match. Canonicalizing names upstream ensures true rivals land in the exact same slot.
+
+  Inside `opensecond-revision`, every slot also locks its cardinality (`Functional` or `SetValued`) the first time a claim arrives. Mixing those two shapes on the same `(scope, entity, attribute)` coordinate fails fast with `RevisionError::CardinalityMismatch`.
+related:
+  - functional-slot
+  - set-valued-slot
+  - supersession
+  - contested-conflict
+  - edc-canonicalization
+modules:
+  - cognition/ground
+  - cognition/revision

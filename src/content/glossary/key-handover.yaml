@@ -1,0 +1,17 @@
+title: Key handover
+pillars:
+  - runtime
+short_intuition: The old key signs a note that says "from now on, this is my key". Devices that trusted the old one can follow to the new one without pairing again.
+real_life_example: The server moves to new hardware. Its old key, `wbevqa4z…`, signs a statement that names the new one, `qjgfttpg…`, and the phone updates what it knows.
+full_explanation: |-
+  When an id is a hash of the key, a new key means a new id. Without a handover, every device would have to be paired again.
+
+  The statement carries the role (machine or device), both public keys and the time. It is signed by the old key, because that is the one the other side trusts; a signature by the new key would prove nothing about the old.
+
+  A handover is for planned changes. If the old key was stolen, the thief can sign one too, so a compromised key has to be revoked and the devices paired again. It is also how a system could move to post-quantum keys in time.
+related:
+  - shor-algorithm
+  - dns-label-machine-id
+  - ed25519
+modules:
+  - runtime/identity

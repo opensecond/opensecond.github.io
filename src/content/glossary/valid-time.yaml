@@ -1,0 +1,17 @@
+title: Valid Time
+pillars:
+  - cognition
+short_intuition: The real-world time window during which a fact is actually true.
+real_life_example: Even if you log the sale on December 5, a coupon valid from December 1 to December 3 had a valid time of `[Dec 1, Dec 4)`.
+full_explanation: |-
+  Valid time answers one question: *during which interval in the external world did this assertion hold?* In `opensecond-revision`, valid time is stored as a half-open interval `[valid_from, valid_until)`, where `valid_until = None` means the fact stays open-ended until a future event closes it.
+
+  Using half-open intervals prevents off-by-one boundary ambiguity. When `"v0.10"` succeeds `"v0.9"` starting at `15:00`, `"v0.9"` gets `valid_until = Some(15:00)` and `"v0.10"` starts at `15:00`. At `15:00` sharp, `[t0, 15:00)` excludes `v0.9` while `[15:00, inf)` includes `v0.10`.
+
+  Valid time can point to the past (retroactive corrections), the present, or the future (scheduled maintenance windows), completely independent of when a server happened to write the row.
+related:
+  - bitemporal
+  - transaction-time
+  - supersession
+modules:
+  - cognition/revision

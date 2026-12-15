@@ -1,0 +1,17 @@
+title: Second preimage
+pillars:
+  - runtime
+short_intuition: A different input with the same hash as one you were given. Finding one is what it takes to impersonate a machine whose id is a hash.
+real_life_example: To answer as `wbevqa4z…`, an attacker needs another key that hashes to the same 160 bits. That takes about `2^160` tries.
+full_explanation: |-
+  A hash function has two different hard problems. A *collision* is any two inputs with one hash, and the attacker chooses both. A *second preimage* has to match a hash somebody else already has.
+
+  For an ideal hash of `n` bits a collision takes about `2^(n/2)` tries and a second preimage about `2^n`. With 160 bits that is `2^80` against `2^160`.
+
+  The difference matters when you choose a length. Making two keys of your own that share an id harms nobody but you, so the smaller number is acceptable here. Taking over somebody else's id is the attack to prevent, and it faces the larger one.
+related:
+  - birthday-bound
+  - sha-256
+  - dns-label-machine-id
+modules:
+  - runtime/identity

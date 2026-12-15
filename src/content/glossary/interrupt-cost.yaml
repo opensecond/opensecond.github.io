@@ -1,0 +1,17 @@
+title: Interrupt & Congestion Cost
+pillars:
+  - cognition
+short_intuition: The dynamic price of waking an agent—rising with large prompt rooms, quiet hours, and quadratic hourly wake storms.
+real_life_example: During a wake storm (`wakes_this_hour` climbing toward `cap = 6`), quadratic congestion `(n / cap)^2` automatically raises the bar so the 5th wake needs far stronger urgency than the 1st.
+full_explanation: |-
+  A fixed threshold ignores how expensive an interruption actually is right now. `opensecond-wake` computes `WakeCost` dynamically from live runtime state:
+
+  `WakeCost = c_base + w_bloat * (room_tokens / 100_000) + w_cong * (wakes_this_hour / cap)^2 + c_quiet - c_warm`
+
+  Bloated `room_tokens` raise token cost per wake, `warm_cache` grants a small discount (`0.5`), quiet hours add `c_quiet = 12.0` to shelter sleep from routine chatter while letting real outages break through, and quadratic congestion prevents wake loops from draining budgets during noisy incidents.
+related:
+  - value-of-computation
+  - leaky-integrate-and-fire
+  - salience-cascade
+modules:
+  - cognition/wake

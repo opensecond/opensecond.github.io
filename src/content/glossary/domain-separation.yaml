@@ -1,0 +1,22 @@
+title: Domain separation
+pillars:
+  - runtime
+short_intuition: Start everything you sign with a label that says what it is and which protocol it belongs to. Then a signature made for one purpose can never be used for another.
+real_life_example: An answer to a probe starts with `nspc probe v1`, a key handover with another label. A relay that records the first can't present it as the second.
+full_explanation: |-
+  A signature covers bytes, not intentions. If two kinds of message can have the same bytes, a signature on one is a signature on the other, and an attacker will find the pair that hurts.
+
+  Domain separation prevents it at the first byte. In `opensecond-runtime-identity` each kind of statement has its own prefix, made of a namespace, a label and a version. The machine id's hash and the session bindings have prefixes of their own as well.
+
+  The namespace is a type parameter in Rust, so mixing two protocols' ids or statements by accident doesn't compile. It covers the statements this encoding makes: if another program signs arbitrary bytes with the same key, the protection is gone.
+related:
+  - canonical-encoding
+  - length-prefix-framing
+  - replay-resistance
+modules:
+  - runtime/identity
+  - runtime/capability
+  - runtime/durable
+  - runtime/vault
+  - runtime/rebac
+  - runtime/fleet

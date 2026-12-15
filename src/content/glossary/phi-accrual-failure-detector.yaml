@@ -1,0 +1,17 @@
+title: Phi accrual failure detector
+pillars:
+  - runtime
+short_intuition: Instead of deciding "alive or dead" after a fixed timeout, measure how surprising the silence is for this particular machine, as a number that keeps growing the longer it lasts.
+real_life_example: After 26 seconds without a heartbeat, a wired `linux-pc` that always beats every 20 seconds scores φ = 9.01 and is suspected, while a Wi-Fi `macbook-m4` with the same average but 3 seconds of spread scores φ = 0.80 and is still alive.
+full_explanation: |-
+  Hayashibara, Défago, Yared and Katayama (2004) replaced the binary timeout with a continuous suspicion level. The detector keeps recent gaps between heartbeats, fits their mean and spread, and asks how likely a live machine is to stay silent this long. Phi is that probability on a minus-log-ten scale: 1 means a 10% chance, 8 means one in a hundred million.
+
+  `PhiDetector` keeps the last `window_size` gaps (200 by default), floors the spread at `min_std_dev_ms` (500 ms), adds `acceptable_pause_ms` (3000 ms) to the expected arrival, and computes `phi = -log10(0.5 * erfc(z / sqrt(2)))`. `liveness` reports `Suspect` from `phi >= 8` and `Offline` from `phi >= 12`.
+
+  Because each machine's spread is learned from its own history, a steady wired machine is declared offline after about 26.5 seconds while a jittery laptop gets about 44 seconds, with the same false-alarm rate for both.
+related:
+  - complementary-error-function
+  - sans-io-crypto
+  - cordon-and-drain
+modules:
+  - runtime/fleet

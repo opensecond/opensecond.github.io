@@ -1,0 +1,17 @@
+title: Information Bottleneck
+pillars:
+  - cognition
+short_intuition: Compressing a messy history down to the smallest subset that still preserves everything needed to finish the active task.
+real_life_example: Keeping a 40-token Turn-1 tolerance rule (`p99 <= 180 ms`) while dropping a 2,000-token Turn-25 build trace preserves task precision at 2% of the token cost.
+full_explanation: |-
+  Formulated by Tishby, Pereira, and Bialek (1999), the **Information Bottleneck (IB)** objective `L_IB = I(Z; Y) - beta * I(H; Z)` frames compression as keeping as much information as possible about the downstream task `Y` while squeezing down raw history `H` into summary representation `Z`.
+
+  *Context Compaction Theory* (2026) highlights two complementary compression games: the **Selection Game** (picking an exact verbatim subset `S <= H` under budget `B`) and the **Generation Game** (paraphrasing text into prose). Selection preserves exact constraints, flags, and numbers; generation saves space when verbatim quotes are unnecessary.
+
+  `opensecond-compact` plays the Selection Game first via `KeepScoreBreakdown` (`V(x) = E * R * W * D * G`), ranking every surviving context item by task relevance, structural authority, epistemic state, recency, and anti-drift weight per token.
+related:
+  - knapsack-selection
+  - anti-drift-checkpoint
+  - observation-masking
+modules:
+  - cognition/compact

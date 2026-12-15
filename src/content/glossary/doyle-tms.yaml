@@ -1,0 +1,18 @@
+title: Doyle TMS (Truth Maintenance System)
+pillars:
+  - cognition
+short_intuition: A dependency tracker that automatically flags every task, cache, or doc whose supporting fact changed.
+real_life_example: If `Upload v0.9 to store` depends on `latest_version = v0.9`, releasing `v0.10` immediately walks that link and flags the upload task as stale.
+full_explanation: |-
+  Introduced by Jon Doyle in 1979, a Justification-Based Truth Maintenance System separates *reasoning about beliefs* from *tracking what depends on them*. Whenever a downstream task, cache entry, or derived conclusion is created, it registers justification edges pointing to its supporting claims (`depends_on`) or upstream dependents (`depends_on_dependents`).
+
+  Without a TMS, changing a core belief leaves stale plans, draft announcements, and warmed caches silently acting on obsolete assumptions. With a TMS, the moment any ancestor claim leaves `Active`, a cycle-safe breadth-first walk locates every reachable dependent—direct or transitive—and marks it stale.
+
+  In `opensecond-revision`, `cascade_invalidations` runs deterministically inside every revision step and supports arbitrary dependency graphs (including mutual cycles) without infinite loops.
+related:
+  - invalidation-event
+  - supersession
+  - transactional-outbox
+  - agm-belief-revision
+modules:
+  - cognition/revision

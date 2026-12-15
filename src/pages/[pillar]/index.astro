@@ -1,0 +1,96 @@
+---
+import Base from '../../layouts/Base.astro';
+import ModuleCard from '../../components/ModuleCard.astro';
+import { PILLAR_ORDER } from '../../consts';
+import { PILLARS, type Pillar } from '../../data/pillars';
+import { modulesOf } from '../../lib/modules';
+import { renderInlineFormatting } from '../../lib/glossary';
+
+export function getStaticPaths() {
+  return PILLAR_ORDER.map((id) => ({ params: { pillar: id }, props: { pillar: PILLARS[id] } }));
+}
+
+interface Props {
+  pillar: Pillar;
+}
+
+const { pillar } = Astro.props;
+const modules = await modulesOf(pillar.id);
+const explained = new Set(modules.map((m) => m.data.crateName));
+const otherCrates = pillar.crates.filter((c) => !explained.has(c.name));
+---
+
+<Base title={`OpenSecond ${pillar.name}`} description={pillar.summary} wide>
+  <section class="intro">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href="/">OpenSecond</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">{pillar.name}</span>
+    </nav>
+    <h1>OpenSecond {pillar.name}</h1>
+    <p class="lede">{pillar.question}</p>
+    {pillar.intro.map((p) => <p>{p}</p>)}
+    <p class="muted">
+      <a href={pillar.repo}>opensecond/{pillar.id} on GitHub</a> · <a href="/glossary/">Glossary</a>
+    </p>
+  </section>
+
+  <section>
+    <h2 class="section-title">{modules.length === 1 ? 'Explainer' : 'Explainers'}</h2>
+    <ul class="module-list module-grid">
+      {modules.map((entry) => <ModuleCard entry={entry} />)}
+    </ul>
+  </section>
+
+  {
+    otherCrates.length > 0 && (
+      <section>
+        <h2 class="section-title">Crates</h2>
+        <ul class="module-list module-grid">
+          {otherCrates.map((c) => (
+            <li class="module-card">
+              <div class="module-card-head">
+                <span class="module-name">{c.name}</span>
+                <span class="badge">live</span>
+              </div>
+              <p class="module-desc">{c.description}</p>
+              <div class="module-links">
+                {c.explainer && <a href={`/${pillar.id}/${c.explainer}/${c.section ?? ''}`}>Architecture section →</a>}
+                <a href={`${pillar.repo}/tree/main/crates/${c.name}`}>Source</a>
+                {c.walkthrough && (
+                  <a href={`${pillar.repo}/blob/main/crates/${c.name}/examples/walkthrough.rs`}>Walkthrough</a>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  {
+    pillar.planned.length > 0 && (
+      <section>
+        <h2 class="section-title">Planned</h2>
+        <ul class="module-list module-grid">
+          {pillar.planned.map((c) => (
+            <li class="module-card module-card-planned">
+              <div class="module-card-head">
+                <span class="module-name">{c.name}</span>
+                <span class="badge badge-planned">planned</span>
+              </div>
+              <p class="module-desc muted">{c.description}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  <section>
+    <h2 class="section-title">How to read an OpenSecond {pillar.name} crate</h2>
+    <ol class="reading-steps">
+      {pillar.reading.map((step) => <li set:html={renderInlineFormatting(step)} />)}
+    </ol>
+  </section>
+</Base>

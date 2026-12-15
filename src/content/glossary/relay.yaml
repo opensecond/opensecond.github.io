@@ -1,0 +1,17 @@
+title: Relay
+pillars:
+  - runtime
+short_intuition: A public server that passes messages between two machines that can't reach each other directly. It is useful, and it doesn't have to be trusted.
+real_life_example: Your home router accepts no connections from outside. The server at home connects out to `relay.example`, your phone does the same, and the relay joins the two.
+full_explanation: |-
+  Most homes are behind NAT: the router shares one public address among all devices, and drops connections nobody inside asked for. A relay is a meeting point both sides can reach.
+
+  It sits in the middle of every message, the ideal position for an attacker. So the design assumes the worst: it may read, drop, repeat and change whatever passes.
+
+  Signatures let the phone notice a swapped or replayed answer. They don't hide anything, and the relay can always refuse to deliver. Secrecy needs an encrypted session on top, tied to the same machine id.
+related:
+  - replay-resistance
+  - noise-prologue
+  - dns-label-machine-id
+modules:
+  - runtime/identity

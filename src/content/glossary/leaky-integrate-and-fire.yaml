@@ -1,0 +1,17 @@
+title: Leaky Integrate-and-Fire (LIF) Coalescing
+pillars:
+  - cognition
+short_intuition: Collecting rapid chat fragments in a slowly leaking accumulator so the agent wakes once for the whole thought instead of four separate times.
+real_life_example: Four colleague messages spaced 30 seconds apart (`"hey"`, `"quick question"`, `"about the queue"`, `"can you check?"`) charge potential `U` from `0.78 -> 1.55 -> 2.30 -> 3.04 >= 2.71` and fire ONE lease.
+full_explanation: |-
+  In human chat, one idea routinely arrives broken across three to five quick messages. Based on **Lapicque's (1907)** *Leaky Integrate-and-Fire* neuron model and *Event-Triggered Control* (Tabuada, 2007), each `(ScopeId, TargetId)` bucket maintains a membrane potential `U(t)`:
+
+  `U(t_i) = U(t_{i-1}) * exp(-(t_i - t_{i-1}) / tau_leak) + p_eff * DelayLoss_i`
+
+  Small messages decay slowly over `tau_leak = 1800 s` when silence stretches out, or add up rapidly during a real burst until `U >= WakeCost + theta_eff`. A `900 s` (`15 min`) max-wait ceiling flushes incomplete multi-message bursts (`>= min_coalesce_value`), while isolated low-value ticks fade below threshold and expire silently.
+related:
+  - value-of-computation
+  - interrupt-cost
+  - durable-lease
+modules:
+  - cognition/wake

@@ -1,0 +1,15 @@
+title: EDC Predicate Canonicalization
+pillars:
+  - cognition
+short_intuition: The 3-stage `Extract -> Define -> Canonicalize` loop mapping varied verbs onto one cardinality-locked attribute key.
+real_life_example: Mapping `'migrated off'` (`Retract`) and `'runs on'` (`Assert`) both to `cloud_provider` (`Functional`) lets downstream belief revision supersede `aws` with `gcp` cleanly.
+full_explanation: |-
+  Following **Zhang & Soh (2024, EMNLP)** (`EDC`) and **Vashishth et al. (2018, CESI)**, open predicates cannot stay as raw strings like `"hosted on"` or `"migrated off"`: synonyms miss each other and contradictions go undetected.
+
+  `opensecond-ground` extracts the raw verb (**Extract**), pairs it with a context definition (**Define**), and scores live registry attributes using `S_pred = 0.6 * sem + 0.4 * compat_dom` (**Canonicalize**). Domain guards stop infrastructure predicates from matching `Person` entities, locked `Cardinality` stays immutable across time, and `Polarity::Speculate` drops before emission.
+related:
+  - canonical-claim-slot
+  - functional-slot
+  - set-valued-slot
+modules:
+  - cognition/ground

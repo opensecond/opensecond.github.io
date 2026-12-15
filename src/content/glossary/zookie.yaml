@@ -1,0 +1,17 @@
+title: Zookie
+pillars:
+  - runtime
+short_intuition: A number that only goes up, handed out with every change to the permissions, so a later check can insist on data at least that new.
+real_life_example: The opening write returns Zookie 1, the friend's share-link redemption Zookie 2, Tariq's removal Zookie 3. A check given `min_zookie` 3 refuses every snapshot whose revision is 1 or 2.
+full_explanation: |-
+  Zanzibar (Pang and colleagues, 2019) calls its consistency token a zookie: an opaque value encoding a timestamp, returned by writes and attached to content, which later checks must be at least as fresh as.
+
+  In `opensecond-rebac` a `Zookie` is a `u64`. `TupleStore::write` advances the revision by exactly 1 when it changes something, returns it, and records it as the `object_zookie` of every touched object; a write that changes nothing returns the current revision without advancing it. `check`, `expand` and `list_objects` compare the snapshot's revision with `min_zookie` before reading any tuple, and return `StaleSnapshot` if it is lower. Overflow at `u64::MAX` is an error, and the failing write changes nothing.
+
+  Like a fencing token, it only protects you if every party carries it and nobody resets it.
+related:
+  - new-enemy-problem
+  - fencing-token
+  - relation-tuple
+modules:
+  - runtime/rebac

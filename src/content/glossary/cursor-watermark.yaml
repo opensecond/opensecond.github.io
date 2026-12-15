@@ -1,0 +1,21 @@
+title: Cursor / Watermark
+pillars:
+  - connectors
+short_intuition: An opaque bookmark recording exactly how far upstream history has been durably delivered downstream.
+real_life_example: 'After persisting Slack posts up to `ts = 1733479200.000100`, `SqliteStore` writes `Cursor { token: "1733479200.000100" }` to `connector_cursors` so the next pull resumes right after that message.'
+full_explanation: |-
+  A **Cursor** (often called a high-watermark) is a provider-assigned token marking the exact position in an upstream feed that has already been pulled, validated, and persisted downstream.
+
+  In `opensecond-connector-core`, `Cursor` holds two fields: an opaque `token: String` (such as a Gmail `historyId`, a Slack thread `ts`, or a Postgres WAL LSN) and `updated_at_utc: Timestamp`. Treating the token as opaque keeps `opensecond-connector-runtime` completely independent of provider-specific formats.
+
+  Critically, `ConnectorRuntime` treats the stored cursor as a **commit point**, never a read pointer: `StateStore::put_cursor` runs strictly *after* `EventSink::emit_batch` and `StateStore::mark_seen` succeed.
+related:
+  - cdc
+  - commit-after-persist
+  - cursor-expiration
+  - push-hint-cursor-pull
+modules:
+  - connectors/core
+  - connectors/runtime
+  - connectors/sqlite
+  - connectors/architecture

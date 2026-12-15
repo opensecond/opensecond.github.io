@@ -1,0 +1,37 @@
+title: At-least-once delivery
+pillars:
+  - cognition
+  - runtime
+short_intuition: Mark a message as handled only after it has been handled. A crash can then make you see a message twice, but never make you miss one.
+real_life_example: "An assistant's turn over messages #4 and #5 fails half-way, so its cursor stays at #3. Its next turn reads `[4, 5, 6]`: the failed turn's input comes back instead of disappearing."
+full_explanation: |-
+  Message queues acknowledge a message after the consumer processed it (Kafka commits its offset, AMQP sends a manual `ack`). If the consumer dies first, the message is delivered again. The opposite order, acknowledge then process, is at-most-once: a crash loses the message.
+
+  At-least-once delivery trades loss for repetition, so it is almost always paired with an idempotency key: the receiver names each intended effect and ignores a repeat of a name it has already carried out. Cognition and Runtime both rely on it, in different places.
+related:
+  - durable-lease
+  - transactional-outbox
+  - unread-delta-slice
+  - idempotency-key
+modules:
+  - cognition/wake
+  - runtime/agent-turn
+contexts:
+  - pillar: cognition
+    modules:
+      - cognition/wake
+    example: Rebuilding the same lease batch `[sig-2, sig-1]` or `[sig-1, sig-2]` sorts IDs first and produces the exact same `IdempotencyKey`, so downstream messaging APIs treat Worker B's retry as the same action.
+    explanation: |-
+      In-memory callbacks lose critical alerts whenever a worker restarts; blindly retrying without deduplication sends duplicate messages. `opensecond-wake` delivers **at-least-once execution** across durable `WakeLease` records and pairs every lease with a deterministic **`IdempotencyKey`**.
+
+      `derive_idempotency_key` hashes `(scope, target, count, sorted signal_ids)` in canonical sorted order. Re-assembling the same coalesced signals—regardless of arrival or query order—always yields the identical hex key (`idem:<scope>:<target>:<n>:<hash>`).
+
+      Paired with `reclaim_expired` and transactional `claim_lease` state transitions in `SqliteWakeStore`, callers can retry crashed turns confidently without sending the same reply twice.
+  - pillar: runtime
+    modules:
+      - runtime/agent-turn
+    example: "The assistant's turn over messages #4 and #5 fails half-way, so its cursor stays at #3. Its next turn, after Dana's \"Retry?\", reads `[4, 5, 6]`: the failed turn's input comes back instead of disappearing."
+    explanation: |-
+      Message queues acknowledge a message after the consumer processed it (Kafka commits its offset, AMQP sends a manual `ack`). If the consumer dies first, the message is delivered again. The opposite order, acknowledge then process, is at-most-once: a crash loses the message.
+
+      In `opensecond-agent-turn` the acknowledgement is the read cursor `last_seen_msg_id`. It moves to a turn's trigger only when the turn ends with `Replied` or `NoReply`, never when it starts, and never backwards. The proof is by induction: each move from $c_1$ to $t$ comes from a turn whose slice covered every message after a cursor $c_0 \le c_1$ up to $t$. The cost is that agents must tolerate a repeat.

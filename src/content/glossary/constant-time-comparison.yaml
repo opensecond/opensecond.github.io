@@ -1,0 +1,19 @@
+title: Constant-time comparison
+pillars:
+  - runtime
+short_intuition: Compare two secrets by looking at every byte, always. If you stop at the first difference, the time you took tells an attacker how far they got.
+real_life_example: A lock that clicks when each digit is right is opened one digit at a time. A 4-digit code then takes at most 40 tries, not 10,000.
+full_explanation: |-
+  The usual comparison returns at the first byte that differs. An attacker who can measure the time, over many tries, learns the secret from left to right.
+
+  The constant-time way combines the differences of all bytes with OR and looks at the result once, at the end. The `subtle` crate does this and keeps the compiler from turning it back into an early exit.
+
+  Only secrets need it. `opensecond-runtime-identity` compares secret keys this way; public keys, ids and signatures are known to everyone, so an ordinary comparison gives nothing away.
+related:
+  - zeroize
+modules:
+  - runtime/identity
+  - runtime/capability
+  - runtime/durable
+  - runtime/vault
+  - runtime/rebac

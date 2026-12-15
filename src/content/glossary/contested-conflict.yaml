@@ -1,0 +1,20 @@
+title: Contested Conflict
+pillars:
+  - cognition
+short_intuition: Pausing judgment when equally trusted sources contradict each other at the same time instead of guessing.
+real_life_example: If two teammates both say the deploy is on different days (`"Friday"` vs. `"Tuesday"`) with the same authority and start time, both are marked `Contested` instead of letting the second message silently win.
+full_explanation: |-
+  Silent last-write-wins is one of the sneakiest bugs in distributed systems and agent memory: two peers report contradictory states, and whichever HTTP request happens to arrive 5 milliseconds later erases the other without leaving a trace.
+
+  When two concurrent `Functional` claims clash with equal `Authority` (and without forward valid-time progression), `opensecond-revision` refuses to guess. Both claims transition to `ClaimStatus::Contested`, and the engine creates an explicit `ConflictRecord` listing all contenders until either `resolve_conflict` picks a winner, a higher-authority claim arrives, or one rival is retracted.
+
+  Meanwhile, active-belief queries exclude contested claims so downstream callers never act on unverified half-truths, and any artifact that already depended on the incumbent receives a `Contested` invalidation notice.
+related:
+  - functional-slot
+  - epistemic-entrenchment
+  - agm-belief-revision
+  - invalidation-event
+  - epistemic-pruning
+modules:
+  - cognition/revision
+  - cognition/compact

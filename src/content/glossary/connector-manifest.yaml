@@ -1,0 +1,24 @@
+title: ConnectorManifest
+pillars:
+  - connectors
+short_intuition: A declarative self-description card telling host apps how to onboard, explain, and permission a connector without custom UI code.
+real_life_example: 'Registering Gmail emits `ConnectorManifest { id: "gmail", auth_flow: OAuth2Pkce, capabilities: { read: true, watch: true, act: false }, setup_steps: [...] }` so any dashboard or CLI renders a unified 1-step connect card.'
+full_explanation: |-
+  Without a shared metadata contract, every host UI (desktop tray, web console, or CLI wizard) ends up hardcoding custom forms and branch logic per provider (`if id == "gmail" ... else if id == "whatsapp" ...`).
+
+  `opensecond_connector_core::ConnectorManifest` makes each connector self-describing:
+  - `id`, `display_name`, and `description`: stable machine and human identifiers validated on registration (`ConnectorManifest::validate`).
+  - `auth_flow: AuthFlow`: one of `OAuth2Pkce`, `McpOAuth`, `QrCode`, `ApiKey`, or `LocalPermission`.
+  - `setup_steps: Vec<String>`: short ordered setup instructions shown to operators.
+  - `capabilities: Capabilities`: orthogonal `{ read, watch, act }` flags separating ingestion from outbound actions.
+
+  `ConnectorRuntime::registered_manifests()` exposes all validated manifests in deterministic ID order so host surfaces render onboarding flows uniformly.
+related:
+  - oauth2-pkce
+  - outbound-capability-isolation
+  - tenant-isolation
+  - functional-core-imperative-shell
+modules:
+  - connectors/core
+  - connectors/runtime
+  - connectors/architecture

@@ -1,0 +1,17 @@
+title: Context Rot
+pillars:
+  - cognition
+short_intuition: Model accuracy collapsing mid-session not from hitting the max token limit, but from noisy distractors crowding out true facts.
+real_life_example: An agent fails a simple deployment task at 90k tokens—well below a 200k limit—because five old error logs and an obsolete config keep pulling attention away from the active spec.
+full_explanation: |-
+  Research on long-context transformers (*Context Rot*, Chroma Research, 2025; *Lost in the Middle*, Liu et al., 2023) shows two empirical effects: attention degrades non-monotonically as distracting passages accumulate, and facts buried in the middle of verbose logs lose recall compared to the start and end of a prompt.
+
+  Crucially, **semantic distractors**—passages from superseded designs or failed experiments that share keywords with the active task—degrade reasoning far worse than raw length alone.
+
+  `opensecond-compact` attacks Context Rot from both angles: it removes outdated claims (`Epistemic Pruning`) and bulky tool traces (`Observation Masking`), then organizes survivors into stable layers from rules at the head to recent turns and cues at the tail.
+related:
+  - epistemic-pruning
+  - observation-masking
+  - anti-drift-checkpoint
+modules:
+  - cognition/compact

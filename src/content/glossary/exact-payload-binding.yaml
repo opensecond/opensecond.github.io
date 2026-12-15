@@ -1,0 +1,17 @@
+title: Exact-payload binding
+pillars:
+  - runtime
+short_intuition: An approval covers one precise set of bytes. Change a single character of the message, the target or an attachment, and the approval no longer applies.
+real_life_example: The approved message ends in `mirror.` and hashes to `afa671f7…`. The same message ending in `mirror!` hashes to `3faacf2d…`, so the owner's grant doesn't cover it and the monitor asks again.
+full_explanation: |-
+  `EffectRequest::canonical_bytes` writes every field in a fixed order. Each variable-length field is preceded by its length as 8 big-endian bytes, optional fields start with a presence byte (`0x00` or `0x01`), and attachments are sorted by `(sha256, name, size)`. The first field is the domain tag `nspc-capability-payload-v1`. Because a reader can always tell where one field ends and the next begins, two different requests can't produce the same bytes. The only exception is attachment order, which is deliberately ignored.
+
+  The `PayloadDigest` is SHA-256 of those bytes. A `ScopeConstraint::ExactPayload(digest)` grant covers only a request with that digest, compared in constant time. The digest includes the *effective* class too, so a request that the classifier raises can't reuse a digest approved before it was raised.
+related:
+  - canonical-encoding
+  - length-prefix-framing
+  - sha-256
+  - constant-time-comparison
+  - invisible-character-escaping
+modules:
+  - runtime/capability

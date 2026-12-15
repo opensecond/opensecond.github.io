@@ -1,0 +1,14 @@
+title: Pressure stall information (PSI)
+pillars:
+  - runtime
+short_intuition: A Linux measure of how much of the time tasks were actually stuck waiting for CPU, memory or disk, rather than how full those resources were.
+real_life_example: "A machine can show 60% CPU use and still have `mem_psi = 0.22`: tasks spent 22% of the time stalled on memory. That reaches the default `enter_mem_psi = 0.20` and latches `MemPsi`."
+full_explanation: |-
+  Johannes Weiner added PSI to Linux 4.20 in 2018. The kernel exposes `/proc/pressure/cpu`, `/proc/pressure/memory` and `/proc/pressure/io`, each giving the share of recent time in which some (or all) runnable tasks were delayed by lack of that resource. Utilization says a resource is busy; pressure says work is suffering because of it.
+
+  The runner reads PSI and reports `cpu_psi`, `mem_psi` and `io_psi` as ratios in `[0, 1]`. `opensecond-fleet` smooths them with the same EWMA as other signals and gives each its own hysteresis band: enter at 0.25, 0.20 and 0.30, recover at 0.10, 0.08 and 0.12. Placement also uses the largest of the three in its score.
+related:
+  - exponential-moving-average
+  - schmitt-trigger-hysteresis
+modules:
+  - runtime/fleet

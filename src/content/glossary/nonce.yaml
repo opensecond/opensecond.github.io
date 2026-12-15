@@ -1,0 +1,18 @@
+title: Nonce
+pillars:
+  - runtime
+short_intuition: A number used once. It makes this question different from every question before it, so an old answer can't fit.
+real_life_example: The phone sends 32 random bytes, `xJG59rHp…`. Only an answer signed over exactly those bytes counts.
+full_explanation: |-
+  The name is short for "number used once". It doesn't have to be secret, but here it has to be unpredictable: an attacker who could guess tomorrow's nonce could collect the answer today.
+
+  With 32 random bytes, repeats are no concern. After `2^50` questions, about a million billion, the chance that any two were the same is about `2^-157`.
+
+  The one-time number *inside* an ECDSA or EdDSA signature is also called a nonce. That one must stay secret as well; see nonce reuse.
+related:
+  - replay-resistance
+  - nonce-reuse
+  - birthday-bound
+modules:
+  - runtime/identity
+  - runtime/vault

@@ -1,0 +1,20 @@
+title: Epistemic Pruning
+pillars:
+  - cognition
+short_intuition: Immediately evicting outdated, retracted, or contradicted facts from the active prompt before relevance search ever sees them.
+real_life_example: When the team switches from Provider-Alpha to Provider-Beta on turn 22, a 5,000-token Provider-Alpha benchmark is hard-evicted (`E = 0.0`) so it cannot distract turn 23.
+full_explanation: |-
+  Semantic similarity and keyword search do not know whether a statement is still true—old benchmarks for an abandoned SDK look almost identical in embeddings to the new SDK plan. Keeping superseded items in the prompt turns them into **Context Rot distractors**.
+
+  `opensecond-compact` tags each `ContextItem` with an explicit `EpistemicState` driven by upstream truth systems such as `opensecond-revision`. Any item marked `Superseded`, `Retracted`, or `StaleDependent` receives epistemic multiplier `E = 0.0`, overriding recency pins (`last_k_turns`) and deterministically evicting it into a lossless `DiskPointer` during Stage A.
+
+  Meanwhile, `Contested` items receive a boost (`E = 1.2`) and stay pinned inside `open_conflicts` until resolved, so the agent sees active disagreements clearly instead of guessing silently.
+related:
+  - observation-masking
+  - context-rot
+  - supersession
+  - invalidation-event
+  - contested-conflict
+modules:
+  - cognition/compact
+  - cognition/revision

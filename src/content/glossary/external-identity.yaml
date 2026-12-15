@@ -1,0 +1,21 @@
+title: ExternalIdentity
+pillars:
+  - connectors
+short_intuition: The `(source, account, external_id)` triple that uniquely identifies one external item across retries, pages, and downstream entity graphs.
+real_life_example: "`SignalEvent::external_identity()` extracts `ExternalIdentity::new(\"slack\", \"T012345\", \"C999:1733479200.000100\")`, stopping duplicate delivery in `connector_dedupe` and mapping straight into `opensecond-ground`'s deterministic `ExternalKey`."
+full_explanation: |-
+  Deduplicating only by raw `external_id` breaks immediately when a workspace connects two Slack workspaces or two Gmail accounts that happen to issue overlapping message IDs like `"1042"`.
+
+  `opensecond_connector_core::ExternalIdentity` pairs three non-empty fields: `source` (provider family such as `"gmail"` or `"slack"`), `account` (account/workspace ID such as `"owner@example.com"` or `"T012345"`), and `external_id` (the immutable item ID within that account).
+
+  Inside `connectors`, `ExternalIdentity` powers both `StateStore::is_duplicate` / `mark_seen` and the `UNIQUE (scope, connection_id, source, account, external_id)` table constraint in `SqliteStore`. Downstream, that exact triple maps one-to-one into `opensecond-ground`'s Stage 0 `ExternalKey`, giving entity resolution instant deterministic provenance with zero extra glue code.
+related:
+  - signal-event
+  - at-least-once-vs-effectively-once
+  - commit-after-persist
+  - tenant-isolation
+modules:
+  - connectors/core
+  - connectors/runtime
+  - connectors/sqlite
+  - connectors/architecture

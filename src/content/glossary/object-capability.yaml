@@ -1,0 +1,19 @@
+title: Object capability
+pillars:
+  - runtime
+short_intuition: Authority is something you hold, like a key, not something you are. To act, a program must present a specific, unforgeable token that names exactly what it may do.
+real_life_example: "`worker-01` may send `CI status` to `team@example.com` because it holds the grant `grant-job-child`, bound to that message's exact SHA-256 digest, not because its name is on a list."
+full_explanation: |-
+  Dennis and Van Horn (1966) described a *capability* as a protected pointer that both names an object and carries the right to use it. Lampson (1971) cast protection as a matrix of subjects, objects and rights. Read by row, that matrix is a list of capabilities. Read by column, it is an access control list (ACL). Miller (2006) argued that only the capability reading composes safely: authority flows along references you were explicitly handed, and there is no ambient authority to fall back on.
+
+  In `opensecond-capability` the token is a `CapabilityGrant`. It binds a `subject` principal, an `issuer` authority, a window `[issued_at, expires_at)`, a `ScopeConstraint` (`ExactPayload`, `JobScope` or `Standing`) and a `UseLimit`. A request that no grant covers and no policy rule allows becomes `Decision::Elevate`, never a silent yes.
+
+  The crate checks grants; it does not sign them. A grant is unforgeable because only the reference monitor registers grants (`add_grant`) and the host never lets an agent write into that table. Its canonical SHA-256 `digest` lets another layer, such as `opensecond-runtime-identity`, sign it.
+related:
+  - reference-monitor
+  - confused-deputy
+  - monotonic-attenuation
+  - exact-payload-binding
+modules:
+  - runtime/capability
+  - runtime/vault

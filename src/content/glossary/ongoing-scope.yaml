@@ -1,0 +1,17 @@
+title: Ongoing Scope (Channel)
+pillars:
+  - cognition
+short_intuition: "A conversation with no end, sitting directly under its Space. Channels are flat: one never nests inside another."
+real_life_example: "#launch is an ongoing Scope. Trying to create a new Channel inside #launch is refused with `OngoingMustSitUnderSpace`; open a Thread or a Task there instead."
+full_explanation: |-
+  A Scope's **lifetime** decides its shape. An ongoing Scope (`Lifetime::Ongoing`) is a *place*: it has no end, its parent is always `Parent::Space`, and Channels never nest. Depth lives in bounded Scopes (Threads and Tasks), never in the sidebar.
+
+  Keeping Channels flat bounds every ancestor walk by the depth of the work, not by how someone arranged their folders. `ScopeTree::top_channel` returns the Channel any Scope belongs to: the Scope itself when it is ongoing, or its nearest ongoing ancestor.
+
+  Old stored data that nests a Channel is still walked safely; only new changes are refused.
+related:
+  - space
+  - bounded-scope
+  - home-channel
+modules:
+  - cognition/scope

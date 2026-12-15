@@ -1,0 +1,17 @@
+title: Nonce reuse
+pillars:
+  - runtime
+short_intuition: Some signatures need a fresh secret number each time. Use the same one for two messages, and anyone can compute your private key with school algebra.
+real_life_example: In 2010 it turned out that Sony signed PlayStation 3 software with the same number every time. Its private key could be computed from two signatures.
+full_explanation: |-
+  An ECDSA signature is one equation with two unknowns: the private key and the one-time number. Two signatures with the same one-time number are two equations with the same two unknowns, and those can be solved.
+
+  It isn't only about outright repeats. Numbers that are slightly predictable, from a weak random source, leak the key as well; it just takes more signatures.
+
+  Ed25519 avoids the problem by computing the number from a secret and the message. Different messages get unrelated numbers, and signing needs no random source at all.
+related:
+  - ed25519
+  - nonce
+modules:
+  - runtime/identity
+  - runtime/vault

@@ -1,0 +1,18 @@
+title: Monotonic attenuation
+pillars:
+  - runtime
+short_intuition: You can hand someone a smaller copy of your key, never a bigger one. Every derived grant is at most as strong as its parent, on every dimension at once.
+real_life_example: '`grant-job-parent` expires at `1800003600`. Deriving a child that expires at `1800007200` fails with `WideningForbidden { field: "expires_at" }`.'
+full_explanation: |-
+  `CapabilityGrant::attenuate` checks six things: the child has a new `GrantId`; the same `subject`; an issuer the parent's issuer `satisfies`; a window inside the parent's, `parent.issued_at <= child.issued_at < child.expires_at <= parent.expires_at`; a scope that `is_narrower_or_equal` to the parent's; and a use limit no larger than the parent's *remaining* uses.
+
+  For `Standing` grants the scope is a `*` wildcard pattern. `target_pattern_is_narrower` decides whether every string the child matches is also matched by the parent, using a dynamic program over the two patterns. A `*` in the child can only be absorbed by a `*` in the parent.
+
+  Narrowing a broad grant down to one message needs the message itself: `attenuate_to_request` checks that the parent covers that concrete `EffectRequest` before binding the child to its digest. Because `ReferenceMonitor::commit_use` also counts a use on every registered ancestor, spawning many single-use children can't multiply a parent's budget.
+related:
+  - object-capability
+  - capability-revocation
+  - property-based-testing
+modules:
+  - runtime/capability
+  - runtime/rebac

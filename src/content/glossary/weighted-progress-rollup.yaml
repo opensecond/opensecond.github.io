@@ -1,0 +1,16 @@
+title: Weighted Progress Rollup
+pillars:
+  - cognition
+short_intuition: Aggregating completion `[0, 1]` bottom-up from non-skipped leaf steps through weighted sub-frames in reverse topological order.
+real_life_example: In `Release v2` (own step weight `1.0` todo, `API Gateway` priority `1.5` at `100%`, `Docs Refresh` priority `1.0` at `0%`), completion rolls up cleanly to `1.5 / 3.5 = 42.9%`.
+full_explanation: |-
+  Counting raw completed checkboxes misrepresents real projects when one leaf task (`Run load benchmark`, weight `2.0`) carries twice the effort of another, or when an abandoned step is marked `Skipped`.
+
+  `compute_progress_rollup()` traverses the `Dominance` DAG in reverse topological order (leaves first, parents last): each frame sums `Done` vs non-`Skipped` own step weights plus each non-archived child frame weighted by `edge.weight * child.priority`.
+
+  Parent goals update automatically the instant any leaf step flips to `Done` or `Skipped`, without manual status propagation.
+related:
+  - dual-task-dag
+  - act-r-activation
+modules:
+  - cognition/focus

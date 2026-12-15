@@ -1,0 +1,17 @@
+title: Envelope encryption
+pillars:
+  - runtime
+short_intuition: Each secret is locked with its own key, and those keys are locked with one master key. Changing the master key means re-locking the small keys, not every secret.
+real_life_example: "`openai-api-key` is encrypted under a random 32-byte data key, and that data key is wrapped under the vault key `kek_e1` into 48 bytes. Rotating to `kek_e2` re-wraps those 48 bytes and leaves the 40-byte ciphertext untouched."
+full_explanation: |-
+  Envelope encryption uses two layers of keys. A data encryption key (DEK) encrypts one item; a key encryption key (KEK) encrypts, or "wraps", the DEKs. Cloud key-management services use the same pattern, so that the master key never has to touch bulk data.
+
+  In `opensecond-vault`, `seal_secret` encrypts the payload under a fresh DEK and wraps the DEK under the KEK, both with XChaCha20-Poly1305 and both with associated data naming the slot. `rewrap_dek` rotates the KEK epoch in constant time per secret: it unwraps the DEK with the old KEK and wraps the same DEK with the new one.
+
+  Because the DEK itself doesn't change on rotation, a device that once learned it can still decrypt the unchanged ciphertext. Locking such a device out needs a new version with a fresh DEK.
+related:
+  - associated-data-binding
+  - two-factor-kdf
+  - device-key-wrapping
+modules:
+  - runtime/vault

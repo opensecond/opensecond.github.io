@@ -1,0 +1,89 @@
+---
+import Base from '../layouts/Base.astro';
+import EclipseMark from '../components/EclipseMark.astro';
+import ModuleCard from '../components/ModuleCard.astro';
+import { SITE, PILLAR_ORDER } from '../consts';
+import { PILLARS } from '../data/pillars';
+import { modulesOf } from '../lib/modules';
+import { getSortedGlossary } from '../lib/glossary';
+
+const pillars = await Promise.all(
+  PILLAR_ORDER.map(async (id) => ({ pillar: PILLARS[id], modules: await modulesOf(id) })),
+);
+const termCount = (await getSortedGlossary()).length;
+const explainerCount = pillars.reduce((n, p) => n + p.modules.length, 0);
+---
+
+<Base wide>
+  <section class="hero">
+    <EclipseMark size={88} class="hero-mark" title="OpenSecond" />
+    <p class="eyebrow">Architecture &amp; Research</p>
+    <h1>How OpenSecond thinks, trusts and listens.</h1>
+    <p class="lede">
+      OpenSecond is built from small, standalone Rust crates in three workspaces. Each crate is written to be read: a
+      real case first, then the mathematics worked through in small numbers, then a plain account of where its
+      promises stop. These pages explain every one of them.
+    </p>
+    <p class="hero-links">
+      <a class="button" href={SITE.main}>opensecond/opensecond on GitHub</a>
+      <a class="button button-quiet" href="/glossary/">Glossary · {termCount} terms</a>
+    </p>
+    <dl class="hero-stats">
+      <div><dt>Pillars</dt><dd>3</dd></div>
+      <div><dt>Explainers</dt><dd>{explainerCount}</dd></div>
+      <div><dt>Glossary terms</dt><dd>{termCount}</dd></div>
+    </dl>
+  </section>
+
+  <section class="pillars" aria-label="The three pillars">
+    {
+      pillars.map(({ pillar }, i) => (
+        <a class="pillar-tile" href={`/${pillar.id}/`}>
+          <span class="pillar-index">0{i + 1}</span>
+          <span class="pillar-name">{pillar.name}</span>
+          <span class="pillar-question">{pillar.question}</span>
+          <span class="pillar-summary">{pillar.summary}</span>
+        </a>
+      ))
+    }
+  </section>
+
+  {
+    pillars.map(({ pillar, modules }) => (
+      <section class="pillar-section" id={pillar.id}>
+        <div class="section-head">
+          <h2 class="section-title">
+            <a href={`/${pillar.id}/`}>{pillar.name}</a>
+          </h2>
+          <a class="section-more" href={pillar.repo}>
+            opensecond/{pillar.id} →
+          </a>
+        </div>
+        <p class="muted section-lede">{pillar.question}</p>
+        <ul class="module-list module-grid">
+          {modules.map((entry) => (
+            <ModuleCard entry={entry} />
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+
+  <section class="pillar-section">
+    <h2 class="section-title">How the pillars fit</h2>
+    <ol class="reading-steps">
+      <li>
+        <strong>Connectors</strong> bring outside signals in (mail, chat, calendars, code hosts, MCP servers) exactly
+        once, in order, under a lease, without handing the ingest loop any authority to act.
+      </li>
+      <li>
+        <strong>Cognition</strong> decides what those signals mean: whether to wake, what a message claims, which entity
+        it names, what is now believed and since when, and what belongs in the next model call.
+      </li>
+      <li>
+        <strong>Runtime</strong> is the ground both stand on: who each machine is, what it may do, how its work survives
+        a crash, where its secrets live and who may see what.
+      </li>
+    </ol>
+  </section>
+</Base>

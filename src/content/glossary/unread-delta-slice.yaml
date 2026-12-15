@@ -1,0 +1,15 @@
+title: Unread delta slice
+pillars:
+  - runtime
+short_intuition: "What an agent reads when it takes a turn: the messages it hasn't seen yet, up to the one that woke it, oldest first and capped in size."
+real_life_example: 'After 45 unread messages of 200 characters, the slice keeps the newest 40 (#6 to #45, 8000 characters) and starts with "[5 earlier unread messages skipped (#1..#5); node_read reaches them]".'
+full_explanation: |-
+  The slice holds every message after the agent's cursor up to and including the trigger, except the agent's own, which its session already holds. It is bounded by `MAX_DELTA_MESSAGES` (40) and `MAX_DELTA_CHARS` (12 000). When it overflows, the router keeps the newest messages as one unbroken run ending at the trigger, and an elision line counts the older ones and says how to fetch them.
+
+  The run has no holes, because skipping one long message to fit older short ones would show the agent a conversation with a gap in it. The trigger is always kept, even if it alone is over the character bound. A slice also tells the server the trigger's hop, so the agent's reply can carry the next one.
+related:
+  - at-least-once-delivery
+  - participation-mode
+  - hop-limit
+modules:
+  - runtime/agent-turn

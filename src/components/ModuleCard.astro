@@ -1,0 +1,25 @@
+---
+import type { ModuleEntry } from '../lib/modules';
+import { shortTitle } from '../lib/modules';
+import { PILLARS, pillarOf, slugOf } from '../data/pillars';
+
+interface Props {
+  entry: ModuleEntry;
+}
+
+const { entry } = Astro.props;
+const pillar = PILLARS[pillarOf(entry.id)];
+const href = `/${pillar.id}/${slugOf(entry.id)}/`;
+---
+
+<li class="module-card">
+  <a class="module-card-link" href={href}>
+    <span class="module-name">{entry.data.crateName}</span>
+    <span class="module-title">{shortTitle(entry)}</span>
+  </a>
+  <p class="module-desc">{entry.data.description}</p>
+  <div class="module-links">
+    <a href={href}>Read the explainer →</a>
+    <a href={`${pillar.repo}/tree/main/${entry.data.repoPath}`}>Source</a>
+  </div>
+</li>

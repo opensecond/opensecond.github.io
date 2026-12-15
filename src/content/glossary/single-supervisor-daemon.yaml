@@ -1,0 +1,14 @@
+title: Single supervisor daemon
+pillars:
+  - runtime
+short_intuition: One background service per app, which runs the app's jobs as tasks inside it, instead of a separate unit or timer for each job.
+real_life_example: "`app-sync.service`, `app-indexer.service` and `app-update.timer` become one `opensecond.service`, with a `.slice` capping the whole daemon at 2 GB of memory. The old units are listed in `legacy_units` and retired."
+full_explanation: |-
+  In `opensecond-install`, `HooksPlane::service` is an `Option<ServiceSpec>`: at most one service. It is rendered as a `systemd --user` unit and optional slice on Linux, a LaunchAgent plist on macOS, and a Task Scheduler XML or Windows Service description on Windows.
+
+  With `n` separately installed daemons, an interrupted upgrade can leave `2^n` mixes of old and new versions, of which only two were ever tested together. With one supervisor there are two states, one thing to health-check, and one thing to stop and roll back.
+related:
+  - three-plane-separation
+  - atomic-migration-rollback
+modules:
+  - runtime/install

@@ -1,0 +1,18 @@
+title: MCKP 4-Tier Context Packing
+pillars:
+  - cognition
+short_intuition: Picking at most one detail level (`Tier0Micro` to `Tier3Deep`) per focus frame under token budget `B` using Multiple-Choice Knapsack DP with active/pinned floor guarantees.
+real_life_example: At a tight `260`-token budget, `pack_context` keeps the active frame at `Tier3Deep`, pinned `Release v2` at `Tier2Plan`/`Tier3Deep`, and child frames intact instead of flat-truncating suspended goals.
+full_explanation: |-
+  Naive chronological truncation keeps recent verbose logs and silently amputates suspended stack goals (**thread amnesia**), while binary 0/1 selection drops useful background frames entirely when their full detail doesn't fit.
+
+  Modelled as a **Multiple-Choice Knapsack Problem (`MCKP`)** (**Sinha & Zoltners, 1979**), each `FocusFrame` offers four monotonically richer tiers: `Tier0Micro` (breadcrumb), `Tier1Summary` (+ next step), `Tier2Plan` (+ checklist/constraints), and `Tier3Deep` (+ recent turns).
+
+  A priority reservation pass locks minimum floors for the active top, pinned frames, and suspended stack frames; an exact DP pass then allocates remaining budget across upgrades to maximize `ACT-R` utility while strictly guaranteeing `used_tokens <= budget_tokens`.
+related:
+  - knapsack-selection
+  - act-r-activation
+  - context-rot
+  - discourse-focus-stack
+modules:
+  - cognition/focus

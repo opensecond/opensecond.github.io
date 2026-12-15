@@ -1,0 +1,15 @@
+title: Verbatim UTF-8 Byte-Span Grounding
+pillars:
+  - cognition
+short_intuition: Checking every extracted claim's `evidence_quote` against the original UTF-8 bytes of the incoming message or open proposal—with optional lossless Arabic orthographic folding—instead of accepting model paraphrases.
+real_life_example: In `v0`, `94.67%` (`71/75`) of emitted quotes matched verbatim inside the message and `97.33%` (`73/75`) matched across the envelope, catching `2` fabricated quotes (`2.67%`) deterministically; an Arabic quote with its diacritics and hamza stripped (*tamma ilgha2 talab al-shira2*, "the purchase order was cancelled") maps cleanly back to the exact UTF-8 byte bounds of the fully vowelled original.
+full_explanation: |-
+  Even accurate classifiers sometimes subtly paraphrase an evidence quote or blend wording from background assumptions. Accepting ungrounded quotes pollutes citation graphs and hides hallucinations.
+
+  `verify_span()` first scans exact UTF-8 bytes inside `incoming_message`, then checks active `open_proposals`, `reply_to`, and `recent_turns` when enabled. If exact matching misses on Arabic text, `normalize_arabic_with_map()` folds the Alef variants (`U+0623`/`U+0625`/`U+0622`/`U+0671 -> U+0627`), Teh Marbuta (`U+0629 -> U+0647`), Alef Maksura (`U+0649 -> U+064A`), tatweel (`U+0640`), and harakat (`U+064B`–`U+0652`) while tracking exact original byte offsets so every returned `(start_byte, end_byte)` slice lands on valid UTF-8 character boundaries.
+related:
+  - strict-mutation-gate
+  - deictic-envelope-binding
+  - dual-track-perception
+modules:
+  - cognition/perceive

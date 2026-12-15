@@ -1,0 +1,42 @@
+title: Transactional outbox
+pillars:
+  - cognition
+  - runtime
+short_intuition: Don't send the message when the work finishes. Write it into an outbox in the same save as the result, and let a separate loop deliver whatever the outbox holds.
+real_life_example: Instead of updating the database and firing a webhook separately (where either can crash alone), the state change and the notification row are committed in one atomic transaction, and a relay delivers the row afterwards.
+full_explanation: |-
+  Changing a database and sending a message are two separate systems. Commit first and crash, and the message is lost; send first and crash, and the work runs again and the message is sent twice. This is the classic **dual-write bug**. Helland (2007) argued that systems without distributed transactions must be built from idempotent steps; the outbox is the usual way to apply that to messages.
+
+  The pattern treats outgoing notifications as ordinary rows committed in the exact same ACID transaction as the state transition, and lets a separate loop deliver them at its own pace. Delivery is then at least once, and a receiver that deduplicates by an idempotency key turns that into one visible effect.
+related:
+  - invalidation-event
+  - doyle-tms
+  - hexagonal-port
+  - at-least-once-delivery
+  - idempotency-key
+  - dead-letter-queue
+  - level-triggered-reconciliation
+modules:
+  - cognition/revision
+  - runtime/durable
+contexts:
+  - pillar: cognition
+    modules:
+      - cognition/revision
+    example: Instead of updating the DB and firing a webhook separately (where one might crash), `opensecond-revision` saves `claims` and `invalidation_events` in one atomic commit.
+    explanation: |-
+      Sending an HTTP webhook or message-queue notification immediately after a database write creates the classic **dual-write bug**: if the database commits and the process crashes before the webhook fires, downstream listeners never learn the belief changed; if the webhook fires first and the database rolls back, listeners act on phantom updates.
+
+      The **Transactional Outbox** pattern fixes this by treating outgoing notifications as ordinary rows committed in the exact same ACID transaction as the state transition itself. A separate relay worker can then read uncommitted-free events reliably at its own pace.
+
+      In `opensecond-revision`, the pure domain core returns `RevisionReceipt.invalidation_events` synchronously in memory, and `SqliteRevisionStore` writes claims, conflicts, and `invalidation_events` in a single SQLite transaction using `INSERT OR IGNORE` for idempotency.
+  - pillar: runtime
+    modules:
+      - runtime/durable
+    example: "`worker-b` enqueues the wake `out-wake-5595` and completes `task:5595`. The process dies twice before the receiver confirms; `reconcile` delivers it at 1800000054 and again at 1800000074, and stops once `mark_acked` is recorded."
+    explanation: |-
+      Changing a database and sending a message are two separate systems. Commit first and crash, and the message is lost; send first and crash, and the work runs again and the message is sent twice. Helland (2007) argued that systems without distributed transactions must be built from idempotent steps; the outbox is the usual way to apply that to messages.
+
+      `OutboxLedger` lives inside the same `DurableSnapshot` as the work items, so one transaction saves both. Entries move `Pending`, `Dispatched`, then `Acked` or `DeadLettered`. An unacknowledged dispatch is retried after `outbox_retry_secs`, and after `max_outbox_attempts` it is dead-lettered.
+
+      Delivery is at least once. A receiver that deduplicates by the entry's idempotency key turns that into one visible effect.

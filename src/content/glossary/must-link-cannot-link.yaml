@@ -1,0 +1,16 @@
+title: Must-Link & Cannot-Link Constraints
+pillars:
+  - cognition
+short_intuition: Hard axioms forcing known-identical mentions to stay together and forbidding separated clusters from ever re-merging.
+real_life_example: Once `'sandbox endpoint'` splits out from `'production API'`, injected `Cannot-Link` walls guarantee future mentions of `'sandbox'` never re-pollute production.
+full_explanation: |-
+  Pioneered in constrained clustering by **Wagstaff et al. (2001)**, `Must-Link` and `Cannot-Link` act as non-negotiable guardrails over probabilistic scores:
+
+  - **`Must-Link`:** Two mentions share verified identity (such as matching `github_repo` keys) and cannot be separated by a split.
+  - **`Cannot-Link`:** Two mentions or entities carry incompatible identity (such as `deploy_env:production` vs `deploy_env:demo`, or opposite sides of a reversible split) and cannot be merged regardless of future high lexical scores.
+related:
+  - correlation-clustering
+  - reversible-split
+  - external-key
+modules:
+  - cognition/ground

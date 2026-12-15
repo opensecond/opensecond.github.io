@@ -1,0 +1,15 @@
+title: Reversible Cluster Split
+pillars:
+  - cognition
+short_intuition: Surgically un-merging a polluted entity via mention IDs or natural-language phrases while preserving uncertain middle prose and migrating downstream slots.
+real_life_example: Calling `split_by_phrases` with keep `'production API'` and split `'sandbox endpoint'` pulls out sandbox mentions, flags ambiguous middle prose, and emits a `SlotSplitEvent`.
+full_explanation: |-
+  Because `opensecond-ground` keeps every raw `Mention` inside its `AliasGraph` rather than collapsing text irreversibly into one centroid string, any bad merge remains 100% recoverable via `split_by_mentions` or `split_by_phrases`.
+
+  During a phrase split, cluster anchors and `Must-Link` chains partition with zero scorer calls; existing decisive edges resolve directly; and `PairScorer` is invoked **only** on remaining un-scored prose. Middle-zone items inside `(T_low, T_high)` land safely in `SlotSplitEvent.ambiguous_mentions` instead of being guessed, while `Cannot-Link` walls lock the cut permanently.
+related:
+  - correlation-clustering
+  - must-link-cannot-link
+  - canonical-claim-slot
+modules:
+  - cognition/ground

@@ -1,0 +1,15 @@
+title: Fixed-core authority
+pillars:
+  - runtime
+short_intuition: Four kinds of action always need the owner, every time, for that exact action. No configuration, delegation or clever wording can lower the bar.
+real_life_example: "`policy.set_rule(EffectClass::Payment, Authority::Autonomous)` returns `Err(FixedCoreLoosening { effect: Payment, attempted: Autonomous })`."
+full_explanation: |-
+  The fixed core is `Payment`, `Credential`, `SecretAccess` and `AccountSecurity`. The floor is enforced in layers, so that removing any one check still leaves the others.
+
+  **Policy.** `PolicyTable::set_rule`, `from_rules` and deserialization refuse any fixed-core rule weaker than `Owner`, and `effective_authority` returns `Owner` for fixed-core classes regardless of the table. **Grants.** `JobScope` and `Standing` grants refuse fixed-core classes outright. A fixed-core request is covered only by a grant that is owner-issued, not attenuated, `SingleUse`, and `ExactPayload` for that request's digest. **Content.** `raise_effect` lifts a request into the fixed core when it carries structured money, or when its outward text mentions payments, credentials, account security or secrets, after removing invisible characters that could split a keyword.
+related:
+  - confused-deputy
+  - exact-payload-binding
+  - invisible-character-escaping
+modules:
+  - runtime/capability

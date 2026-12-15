@@ -1,0 +1,40 @@
+title: Idempotency key
+pillars:
+  - runtime
+  - connectors
+short_intuition: A name for one intended effect. Ask twice under the same name and you get the first answer back instead of a second effect.
+real_life_example: An agent sends an email reply under the key `reply-thread-42-step-1` and the HTTP response times out. Retrying with the exact same key returns the original receipt instead of emailing the customer twice.
+full_explanation: |-
+  Retrying is the only cure for a lost reply, and retrying is how effects get duplicated. An idempotency key resolves the tension: the caller names the effect, and the system remembers which names it has already carried out.
+
+  The key travels with the request or message, so every hop that may see a redelivery (an outbox, a connector, the upstream provider) can deduplicate by it. Reusing a key for a *different* effect must be an error, never a silent overwrite.
+related:
+  - transactional-outbox
+  - idempotent-reconciliation
+  - outbound-capability-isolation
+  - at-least-once-vs-effectively-once
+  - external-identity
+modules:
+  - runtime/durable
+  - connectors/core
+  - connectors/architecture
+contexts:
+  - pillar: runtime
+    modules:
+      - runtime/durable
+    example: "`worker-b` enqueues a wake under `wake:task:5595:done`, then retries under a new entry ID with the same key. The second call returns `Existing` and the outbox still holds 1 entry."
+    explanation: |-
+      Retrying is the only cure for a lost reply, and retrying is how effects get duplicated. An idempotency key resolves the tension: the caller names the effect, and the system remembers which names it has already carried out.
+
+      `OutboxLedger::enqueue` indexes entries by key. The same key with the same work ID, destination and payload digest returns `EnqueueOutcome::Existing`; the same key with any difference is `IdempotencyConflict`, so a key can't be reused for a different message. Loading a ledger whose entries share a key fails.
+
+      The key travels with the message, so a receiver that may see a redelivery can deduplicate by it too.
+  - pillar: connectors
+    modules:
+      - connectors/core
+      - connectors/architecture
+    example: 'If an agent sends an email reply with `ActionRequest { idempotency_key: "reply-thread-42-step-1" }` and the HTTP response times out, retrying with the exact same key returns the original receipt instead of emailing the customer twice.'
+    explanation: |-
+      While inbound ingestion deduplicates using provider-assigned `ExternalIdentity`, outbound side effects (`send_message`, `create_draft`, `post_reply`) originate on our side—often before the remote server assigns an `external_id`. If a network timeout happens after the provider executed the write, an unkeyed retry causes duplicate emails or double charges.
+
+      Every outbound `ActionRequest` in `opensecond-connector-core` therefore requires a caller-supplied `idempotency_key: String` alongside `tenant`, `action`, and `payload`. `ActionConnector::execute(request, secrets)` forwards or enforces that key against the upstream provider (or an outbound action ledger) so repeated attempts return the same `ActionReceipt` without repeating the side effect.
