@@ -1,0 +1,18 @@
+title: Deterministic Message-ID
+pillars:
+  - connectors
+short_intuition: A message id computed from who is sending and the request's idempotency key, so a retry produces the same message and can find the first one.
+real_life_example: "For the tenant `owner:mail-alice` and the key `draft-1`, the id is the first 32 hex digits of SHA-256 of the two joined by a newline, at the sender's domain: `2e1ce6e32284bebfda25aeb94e360ce7@example.com`. A retried `create_draft` searches the drafts folder for that id and returns the draft it finds instead of saving a second one."
+full_explanation: |-
+  An outgoing email needs a `Message-ID` header, and most software makes one up at random. A random id makes retries blind: after a lost reply, nothing tells the second attempt that the first one succeeded.
+
+  `opensecond-connector-imap` derives the id instead: `hex(SHA-256(tenant + "\n" + idempotency_key))[0..32] @ domain-of-From`. The same request always renders the same message. `create_draft` searches for the id before `APPEND`, which makes drafts idempotent. Including the tenant means two people who both chose the key `reply-1` get different ids. With 128 bits kept, the chance that two different keys collide stays below `n² / 2^129` for `n` keys.
+
+  SMTP has no search, so a retried `send_email` still sends again; the duplicate at least carries the same id, which many mail clients fold together.
+related:
+  - idempotency-key
+  - sha-256
+  - birthday-bound
+  - external-identity
+modules:
+  - connectors/imap

@@ -21,3 +21,4 @@ modules:
   - runtime/rebac
   - runtime/fleet
   - runtime/agent-turn
+  - runtime/provisioner

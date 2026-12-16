@@ -1,0 +1,16 @@
+title: Compensating rollback
+pillars:
+  - runtime
+short_intuition: When a step can't be undone by a transaction, carry its opposite with you, and run it on every way out that isn't success.
+real_life_example: "Once DigitalOcean returns server id `1001`, every failure afterwards (no address, a failed bootstrap, a health check that times out after 300 s) calls `destroy_server(1001)`. If the destroy keeps failing, the result is `DestroyFailed` naming `1001`, and the message says it is still billing."
+full_explanation: |-
+  Creating a cloud server is an external side effect: there is no transaction to abort. The pattern from long-running workflows (sagas) is to pair each such step with a compensating action and make sure that action runs on every failure path after it.
+
+  In `opensecond-provisioner` the step is `create_server` and the compensation is `destroy_server`. The stage machine allows the three stages that hold a server to leave only through `Ready`, `RollingBack`, or (when automatic deletion is off) straight to `Failed` with the server named as kept. Destroy is idempotent (a `404` counts as done) and transient errors are retried with doubling pauses. When compensation itself fails, the outcome says so and names the server, and when the create call's own answer was lost, `CreateOutcomeUnknown` names the server to look for instead of guessing. A property test runs 256 random mixes of provider and probe failures and checks that no created server is ever forgotten.
+related:
+  - atomic-migration-rollback
+  - idempotency-key
+  - deterministic-backoff
+  - idempotent-reconciliation
+modules:
+  - runtime/provisioner

@@ -1,0 +1,15 @@
+title: LUKS2 container
+pillars:
+  - runtime
+short_intuition: An encrypted disk volume kept inside an ordinary file, unlocked by a key at boot and mounted like any other directory.
+real_life_example: "On a server with 50 GiB free, the provisioner's setup script creates a 30,720 MiB file, formats it as LUKS2 with a 64-byte random key, and mounts it at /var/lib/opensecond on every boot. A copy of that file on its own is unreadable; a copy of the whole disk, key included, is not."
+full_explanation: |-
+  LUKS is the standard Linux format for encrypted block devices; LUKS2 is its current version. A header holds the encrypted volume key, which is unlocked by a passphrase or a key file; the data is encrypted below the filesystem, so programs above it see plain files.
+
+  `opensecond-provisioner`'s `setup-data-volume.sh` backs the volume with a preallocated file taking 60% of the free space under `/var/lib` (at least 1,024 MiB), keeps the key in `/etc/opensecond/data-volume.key` (mode `0400`), and opens it at boot through `/etc/crypttab`. It refuses to run over a non-empty data directory and does nothing on a second run. Because the key sits on the root disk, the protection covers a copy of the volume file, not a copy of the disk; keep the key elsewhere, or use a passphrase, when the disk itself is the threat.
+related:
+  - envelope-encryption
+  - zeroize
+  - cloud-init
+modules:
+  - runtime/provisioner

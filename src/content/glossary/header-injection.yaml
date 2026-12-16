@@ -1,0 +1,15 @@
+title: Header injection
+pillars:
+  - connectors
+short_intuition: Hiding a line break in a value that becomes a header, so the text after it is read as a new header.
+real_life_example: "An agent is asked to send mail with the subject `x\r\nBcc: eve@example.com`. Written as is, Eve would get a silent copy. The IMAP connector refuses any subject or display name with a line break, and any address that isn't a bare `name@domain`, before anything is sent."
+full_explanation: |-
+  Email headers, like HTTP headers, are lines of text. A value that contains `\r\n` ends its own header and starts another, so whoever controls the value controls the headers: extra recipients, a different `Reply-To`, even a second body.
+
+  `OutgoingMessage::from_payload` in `opensecond-connector-imap` rejects line breaks in the subject and the display name, rejects display-name addresses such as `Bob <bob@example.com>` in favour of bare addresses, checks `Message-ID` references for whitespace and stray brackets, and caps recipients at 100 and bodies at 5 MiB. Rejections are `Fatal`: retrying the same payload can never succeed. Non-ASCII text is written as RFC 2047 encoded words rather than raw bytes, and `bcc` addresses appear only in the SMTP envelope.
+related:
+  - allow-list-validation
+  - starttls-injection
+  - invisible-character-escaping
+modules:
+  - connectors/imap

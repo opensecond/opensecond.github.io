@@ -1,0 +1,42 @@
+---
+// Google Drive: a start page token is snapshotted first and the cursor walks the token chain; a scoped folder
+// feeds a file whose revisions are each one event, a trashed revision keeps its own identity, replays dedupe.
+import { chev } from './geom';
+const tokens = [100, 136, 172, 208];
+const doc = (x: number, y: number) => `M${x} ${y}H${x + 18}L${x + 24} ${y + 6}V${y + 32}H${x}Z`;
+const fold = (x: number, y: number) => `M${x + 18} ${y}V${y + 6}H${x + 24}`;
+---
+
+{tokens.slice(1).map((x, i) => <path class="ca-hair" d={`M${tokens[i] + 5} 20H${x - 6}${chev(x - 6, 20, 0, 3.5)}`} />)}
+<circle class="ca-solid" cx="100" cy="20" r="3.6"></circle>
+<circle class="ca-ink ca-paper" cx="136" cy="20" r="3.6"></circle>
+<circle class="ca-ink ca-paper" cx="172" cy="20" r="3.6"></circle>
+<circle class="ca-hair ca-dash ca-paper" cx="208" cy="20" r="3.6"></circle>
+<g class="ca-move" style="--dx:72px">
+  <circle class="ca-ink ca-strong" cx="100" cy="20" r="7.5"></circle>
+</g>
+<path class="ca-ink ca-paper" d="M14 42H30L35 48H64V86H14Z"></path>
+<path class="ca-hair" d="M14 54H64"></path>
+<path class="ca-hair" d={`M68 66H84${chev(84, 66, 0)}`}></path>
+<g class="ca-move" style="--dx:10px">
+  <path class="ca-hair ca-paper" d={doc(104, 38)}></path>
+  <path class="ca-hair" d={fold(104, 38)}></path>
+</g>
+<g class="ca-move" style="--dx:5px">
+  <path class="ca-hair ca-paper" d={doc(98, 44)}></path>
+  <path class="ca-hair" d={fold(98, 44)}></path>
+</g>
+<path class="ca-ink ca-paper" d={doc(92, 50)}></path>
+<path class="ca-ink" d={fold(92, 50)}></path>
+<path class="ca-hair" d="M97 64H111M97 70H113M97 76H107"></path>
+<path class="ca-hair ca-dash ca-paper" d={doc(168, 50)}></path>
+<path class="ca-hair" d={fold(168, 50)}></path>
+<path class="ca-ink" d="M172 78L188 58"></path>
+<path class="ca-guide" d="M128 66H162"></path>
+<path class="ca-hair" d="M20 102H226"></path>
+<circle class="ca-solid" cx="100" cy="102" r="2.6"></circle>
+<circle class="ca-solid" cx="120" cy="102" r="2.6"></circle>
+<circle class="ca-solid" cx="140" cy="102" r="2.6"></circle>
+<circle class="ca-ink ca-paper" cx="180" cy="102" r="2.6"></circle>
+<path class="ca-ink" d="M176.5 98.5L183.5 105.5"></path>
+<circle class="ca-hair ca-dash ca-paper" cx="204" cy="102" r="3.4"></circle>

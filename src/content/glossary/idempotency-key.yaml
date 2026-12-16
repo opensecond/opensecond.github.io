@@ -18,6 +18,8 @@ modules:
   - runtime/durable
   - connectors/core
   - connectors/architecture
+  - connectors/imap
+  - connectors/google-drive
 contexts:
   - pillar: runtime
     modules:

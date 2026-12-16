@@ -19,3 +19,4 @@ related:
 modules:
   - connectors/core
   - connectors/architecture
+  - connectors/google-drive

@@ -1,0 +1,29 @@
+---
+// IMAP: an envelope over TLS feeds a folder's UID rail; the cursor rests at the last UID and slides over new mail,
+// and a new UIDVALIDITY epoch renumbers the rail and re-reads a bounded backfill window.
+import { chev } from './geom';
+const top = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => 90 + i * 16);
+const low = [0, 1, 2, 3, 4, 5].map((i) => 90 + i * 16);
+---
+
+<rect class="ca-ink ca-paper" x="14" y="28" width="44" height="30" rx="2"></rect>
+<path class="ca-ink" d="M15 30L36 46L57 30"></path>
+<path class="ca-hair" d="M30 77V72A6 6 0 0 1 42 72V77"></path>
+<rect class="ca-ink ca-paper" x="26" y="77" width="20" height="14" rx="2"></rect>
+<circle class="ca-solid" cx="36" cy="83" r="1.5"></circle>
+<path class="ca-hair" d="M36 84.5V87.5"></path>
+<path class="ca-hair" d={`M62 44H76${chev(76, 44, 0)}`}></path>
+<rect class="ca-solid" x="80" y="40" width="5" height="8" rx="1"></rect>
+<path class="ca-hair" d="M86 48H226"></path>
+{top.map((x, i) => <path class={i < 5 ? 'ca-hair' : 'ca-ink ca-strong'} d={`M${x} 48V36`} />)}
+{top.slice(5).map((x) => <circle class="ca-solid" cx={x} cy="33" r="2" />)}
+<g class="ca-move" style="--dx:48px">
+  <path class="ca-ink ca-strong" d="M162 26V56"></path>
+  <path class="ca-solid" d="M158 22H166L162 27Z"></path>
+</g>
+<path class="ca-hair ca-dash ca-flow" d="M80 54Q64 72 80 86"></path>
+<path class="ca-hair" d={chev(80, 86, 40, 4)}></path>
+<rect class="ca-ink ca-paper" x="80" y="88" width="5" height="8" rx="1"></rect>
+<path class="ca-hair" d="M86 96H226"></path>
+{low.map((x, i) => <path class={i < 3 ? 'ca-guide' : 'ca-ink'} d={`M${x} 96V84`} />)}
+<path class="ca-hair" d="M134 104V108H174V104"></path>

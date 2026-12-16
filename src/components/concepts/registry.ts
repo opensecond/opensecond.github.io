@@ -16,7 +16,10 @@ import RuntimeVault from './RuntimeVault.astro';
 import RuntimeRebac from './RuntimeRebac.astro';
 import RuntimeFleet from './RuntimeFleet.astro';
 import RuntimeAgentTurn from './RuntimeAgentTurn.astro';
+import RuntimeProvisioner from './RuntimeProvisioner.astro';
 import ConnectorsArchitecture from './ConnectorsArchitecture.astro';
+import ConnectorsImap from './ConnectorsImap.astro';
+import ConnectorsGoogleDrive from './ConnectorsGoogleDrive.astro';
 
 export interface Concept {
   // Astro components are typed loosely here; each one takes an optional `uid` for its <defs> ids.
@@ -89,8 +92,20 @@ export const CONCEPTS: Record<string, Concept> = {
     component: RuntimeAgentTurn,
     label: 'A mention addresses one agent, each agent runs in a single-flight lane, and a hop limit stops loops.',
   },
+  'runtime/provisioner': {
+    component: RuntimeProvisioner,
+    label: 'Six stages to ready; the three that hold a billing server can only fail through a rollback that destroys it.',
+  },
   'connectors/architecture': {
     component: ConnectorsArchitecture,
     label: 'Push hints wake a cursor pull through six components with a fenced lease and persist-then-commit.',
+  },
+  'connectors/imap': {
+    component: ConnectorsImap,
+    label: 'Mail over TLS fills a UID rail; the cursor slides past new UIDs, and a new UIDVALIDITY epoch re-reads a bounded window.',
+  },
+  'connectors/google-drive': {
+    component: ConnectorsGoogleDrive,
+    label: 'A start token is snapshotted first, a scoped folder feeds one event per revision, and a trashed revision keeps its own identity.',
   },
 };

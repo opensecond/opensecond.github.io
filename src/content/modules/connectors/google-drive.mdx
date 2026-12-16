@@ -1,0 +1,375 @@
+---
+title: "Drive, change by change: a page token, a folder scope and one event per revision"
+crateName: "opensecond-connector-google-drive"
+description: "How a Google Drive connector follows the Changes API without gaps: snapshot the start token before the backfill, key every event by file and revision, filter by folder, recover from an expired token, and act on files under OAuth with retries that never create a second document."
+date: 2026-12-16
+status: "live"
+repoPath: "crates/opensecond-connector-google-drive"
+---
+
+import Term from '../../../components/Term.astro';
+
+A Drive holds thousands of files, and on most days a handful of them change. An assistant that re-lists the whole Drive every few minutes to find those few wastes quota and still can't say *what* changed, or whether a file it saw at 9:00 is the same version it sees at 9:05.
+
+Google Drive offers something better: the **Changes API**, a log of every change to every file, read with a page token that says "I have seen everything up to here". `opensecond-connector-google-drive` is built on that log. The interesting part is not reading it. It is starting it without a gap, keeping each change distinct, restricting it to the folders the owner chose, and starting over cleanly when Google forgets the token. Hover over a dotted word, or tap it, for a short explanation.
+
+## A real case first
+
+<div class="example-box">
+
+**Input.** Dana connects her Drive and picks two folders, `Documents` and `Receipts`. To keep the numbers small, the first sync backfills 2 files:
+
+```rust title="The target"
+GoogleDriveTargetConfig::new()
+    .with_folders(["Documents", "Receipts"])
+    .with_initial_backfill(2)
+```
+
+**What happens, sync 1.** The connector asks `about.get` who is signed in (`dana@example.com`), turns the two folder names into IDs (`fld-docs`, `fld-rcpt`), and then, *in this order*:
+
+1. `changes.getStartPageToken` returns `"100"`.
+2. `files.list` returns the 2 most recently modified files in those folders: `Vancouver packing list` (version 7) and `Costco receipt` (version 3).
+
+Events go out oldest first: `doc-old:v3`, then `doc-new:v7`. The stored cursor is `{"version":1,"page_token":"100"}`.
+
+**What happens, sync 2.** `changes.list` from token `100` returns five changes and a `nextPageToken` of `"101"`:
+
+| Change | Decision |
+| --- | --- |
+| `doc-new`, now version 8, in `Documents` | **event** `doc-new:v8`, `change_type: updated` |
+| `out-1`, in a folder outside the scope | skipped |
+| `fld-docs`, the folder itself | skipped: folders are not events |
+| `gone-1`, removed | skipped: a scoped connection can't place it |
+| a change of type `drive` | skipped: not a file |
+
+Because there is a next page, the runtime pulls again at once. Token `101` holds one change, `Costco receipt` moved to the trash at version 4, and a `newStartPageToken` of `"102"`: **event** `doc-old:v4:trashed`. The cursor is now `102`.
+
+**What happens, sync 3.** Weeks later, `changes.list` from `102` answers `410 Gone`: Google no longer remembers that token. The connector takes a fresh start token, `"200"`, and runs the backfill again. It finds `Vancouver packing list` at version 8, emits `doc-new:v8`, and the runtime drops it as a duplicate.
+
+**Output.** Four events across three syncs: two backfilled files, one edit, one trash. The expired token cost one extra list call and zero duplicates.
+
+</div>
+
+<details>
+<summary>Run it yourself</summary>
+
+This is the integration test `scoped_backfill_then_changes_pagination_and_expired_token_reset`. Every Drive endpoint is served by a local `wiremock` server, so it needs neither a network nor a Google account:
+
+```sh
+cargo test -p opensecond-connector-google-drive
+```
+
+</details>
+
+## The connector in one picture
+
+<div class="diagram">
+
+```mermaid
+flowchart TB
+    rt["ConnectorRuntime: pull(tenant, cursor)"]
+    drive["GoogleDriveConnector"]
+    oauth["OAuthSecretStore: oauth_access_token"]
+    cur{"cursor stored?"}
+    init["initial_pull: start token, then backfill"]
+    ch["changes_page: one page of changes.list"]
+    gone["token expired: 404, 410, or 400 on pageToken"]
+    batch["SyncBatch: events + page token + has_more"]
+    rt --> drive
+    oauth --> drive
+    drive --> cur
+    cur -->|"no"| init
+    cur -->|"yes"| ch
+    ch --> gone
+    gone --> init
+    init --> batch
+    ch --> batch
+```
+
+</div>
+
+`GoogleDriveConnector` implements the three contracts of `opensecond-connector-core`: `IngestConnector` (changes become <Term id="signal-event">`SignalEvent`</Term>s of kind `Document`), `ActionConnector` (eight file actions) and `DiscoveryConnector` (what is in the Drive, right after connecting). Its manifest:
+
+| Field | Value |
+| --- | --- |
+| `id` | `google-drive` |
+| `category` | `files_docs` |
+| `auth_flow` | `OAuth2Pkce` |
+| Capabilities | read and act, no watch |
+
+The access token is read from the tenant's secret store under `oauth_access_token`, the key that `opensecond-connector-oauth`'s `OAuthSecretStore` serves. Register `google_drive_oauth_provider(...)` on the same `OAuthManager` that serves Gmail and Google Calendar, and Drive gets the same <Term id="oauth2-pkce">PKCE</Term> sign-in and the same lock-fenced refresh: when three connectors need a fresh token at once, one of them refreshes and the other two wait for it.
+
+## 1. A cursor that is a single token
+
+`DriveCursor` holds two fields:
+
+```json title="DriveCursor, encoded"
+{"version":1,"page_token":"102"}
+```
+
+The page token can mean two different things, and the connector doesn't need to know which:
+
+- a **`nextPageToken`**: there are more changes right now, so `has_more` is set and the runtime pulls again at once;
+- a **`newStartPageToken`**: the log is drained; the next pull, at the next poll, starts here.
+
+Both go back to `changes.list` as `pageToken`, so one field is enough. A token with neither successor, which a well-behaved server never sends, leaves the cursor where it was.
+
+Each page holds up to `page_size` changes (100 by default, 1 to 1,000). If $C$ changes are waiting, draining them takes $\lceil C / \text{page\_size} \rceil$ pages, all in one sync because every page but the last sets `has_more`. This is a <Term id="cursor-watermark">cursor</Term> in the sense of the connectors architecture: the runtime stores it only after the page's events are persisted, so a crash in between replays the page instead of losing it.
+
+## 2. Snapshot first, then backfill
+
+A new connection needs two things: a place in the change log to start from, and something to show the owner today. The connector gets both in one pull, `initial_pull`, and the order of the two calls is the whole idea. This is the <Term id="start-page-token">start page token snapshot</Term>.
+
+Let $t_s$ be the moment `getStartPageToken` answers and $t_b$ the moment the backfill list is read, with $t_s < t_b$. The two calls cover
+
+$$
+\begin{gathered}
+\text{changes log from the token: every change at } t > t_s \\[0.3em]
+\text{backfill: the newest files as of } t_b.
+\end{gathered}
+$$
+
+Every change after $t_s$ will be read from the log, whatever the backfill saw. A file edited between $t_s$ and $t_b$ shows up in both: once in the backfill at its new version, once in the log at the same version, and the second copy has the same id and is dropped. There is no gap, only an overlap that dedupe absorbs.
+
+<details>
+<summary>Worked example: the other order loses an edit</summary>
+
+Swap the two calls. The backfill reads at 9:00:00.000 and sees `Budget` at version 11. Dana saves an edit at 9:00:00.300, which makes version 12. The start token is taken at 9:00:00.500, *after* her edit, so the log starts after it too.
+
+Version 12 is in neither the backfill (too early) nor the log (too late). The assistant believes `Budget` is at version 11 until Dana happens to edit it again. With the crate's order, the token is taken first, at 9:00:00.000, and her edit at 9:00:00.300 is the first entry the next `changes.list` returns.
+
+<details>
+<summary>Try it: in the crate's order, Dana's edit lands between the two calls. How many events for `Budget` version 12, and how many reach the assistant?</summary>
+
+Two events with the same id, `budget:v12`: one from the backfill, one from the first changes page. The runtime keeps the first and drops the second as a duplicate, so one reaches the assistant.
+
+</details>
+
+</details>
+
+The backfill lists files that are not trashed and not folders, inside the scope if there is one, `orderBy=modifiedTime desc`, at most `initial_backfill` of them (25 by default, 0 to 1,000). It then reverses the list, so events arrive oldest first, the same order the change log uses. The first pull always ends with `has_more` clear: the backfill is one page by design.
+
+## 3. One event per revision
+
+The runtime deduplicates on an event's `external_id` (<Term id="external-identity">`ExternalIdentity`</Term>). The choice of that id decides what "the same event" means, and a file id alone would be wrong: after the first event for a file, every later edit would be dropped as a duplicate.
+
+So the id carries the revision. This is <Term id="revision-keyed-identity">revision-keyed identity</Term>:
+
+$$
+\mathrm{external\_id} =
+\begin{cases}
+\texttt{fileId:v}\langle\text{version}\rangle & \text{Drive reported a version} \\
+\texttt{fileId:}\langle\text{modifiedTime}\rangle & \text{otherwise} \\
+\end{cases}
+\quad \text{then } \texttt{:trashed} \text{ appended if the file is in the trash.}
+$$
+
+Drive's `version` only goes up when a file changes. So two events with the same id describe the same state of the same file, and dropping the second loses nothing, while two edits always produce two ids. A permanently removed file has no version left to read; its change becomes a <Term id="tombstone-event">tombstone event</Term> with the id `fileId:removed:<time of the change>`.
+
+| Change in the log | `external_id` | `change_type` |
+| --- | --- | --- |
+| first sync, file at version 7 | `doc-new:v7` | `backfill` |
+| edited, now version 8 | `doc-new:v8` | `updated` |
+| moved to the trash at version 4 | `doc-old:v4:trashed` | `trashed` |
+| permanently removed | `gone-1:removed:2026-12-11T16:00:00Z` | `removed` |
+
+The rest of the event: `thread_key` is the file id, so every revision of a file lands in one thread; `sender_key` is the last editor's email, lowercased; the headers are `title`, `mime_type`, `web_view_link`, `modified_time` and `change_type`; the body is a sentence such as `"Vancouver packing list" updated by Dana Reyes`, followed by the file's description when it has one. `account` is the configured `account_email`, or the signed-in user from `about.get`, cached per tenant.
+
+<details>
+<summary>Worked example: why `:trashed` is a separate suffix</summary>
+
+Suppose trashing a file did not change the `version` Drive reports. Without the suffix, the trash event would carry the id of the last edit, say `doc-old:v4`, which the runtime has already stored. The trash would be dropped as a duplicate, and the assistant would keep offering a file the owner threw away.
+
+With the suffix, `doc-old:v4` and `doc-old:v4:trashed` are different ids. The trash gets through whatever Drive does with the version number. If the owner restores the file and edits it, the next event is a fresh `doc-old:v5`.
+
+<details>
+<summary>Try it: the same change page is delivered twice because a worker crashed before saving the cursor. How many events reach the assistant?</summary>
+
+Once each. The replayed page produces exactly the same ids, so every event in it is a duplicate the second time.
+
+</details>
+
+</details>
+
+## 4. A folder scope is a set test
+
+`GoogleDriveTargetConfig::folders` takes folder names or IDs, up to 50; an empty list follows the whole Drive. A connection's stored scope, `{"folders": ["Documents", "Receipts"]}`, is applied with `bind_tenant_scope`.
+
+On the first pull, each entry is resolved once. A name is looked up as a non-trashed folder with exactly that name, and every match counts, so two folders called `Receipts` are both followed. An entry that matches no name, and looks like a Drive ID (10 or more characters from `[A-Za-z0-9_-]`), is fetched by ID and kept if it is a folder that isn't trashed. The result is cached per tenant until the scope changes. If none of the entries resolves, the pull fails with a `Fatal` error that names them, instead of silently following nothing.
+
+With $S$ the resolved folder IDs, a file is in scope exactly when one of its parents is in $S$:
+
+$$
+\mathrm{in\_scope}(f) \iff \mathrm{parents}(f) \cap S \ne \varnothing.
+$$
+
+That is one set intersection per change, with no further API calls. It also means **direct children only**: a file in `Documents/Taxes` has the parent `Taxes`, not `Documents`, so it is not followed unless `Taxes` is in the scope too.
+
+<details>
+<summary>Worked example: folder names inside a query</summary>
+
+Folder lookups and backfills are Drive `q` expressions with single-quoted strings, built from names the owner typed. A folder called `Dana's Receipts` would end the string early. `escape_query` puts a backslash before every `\` and `'`:
+
+```text
+name='Dana\'s Receipts'
+```
+
+The same escape protects against a name built to change the query: `x' or name contains '` becomes one harmless string literal instead of a second condition.
+
+<details>
+<summary>Try it: why can't a scoped connection emit a tombstone for a removed file?</summary>
+
+A removed change carries a file id and a time, but no `File` body, so there are no parents to test against $S$. The connector can't tell whether the file was in `Receipts` or in a folder the owner never shared with the assistant, so it emits nothing. Unscoped connections follow everything, so they emit the tombstone.
+
+</details>
+
+</details>
+
+## 5. When Google forgets the token
+
+Page tokens don't live forever. A laptop that sleeps through the holidays can come back to a token Drive no longer accepts. The connector treats three answers to `changes.list` as <Term id="cursor-expiration">cursor expiration</Term>: `404`, `410`, and a `400` whose body mentions `pageToken`.
+
+It doesn't fail the sync, and it doesn't call it an auth problem (that would open the runtime's <Term id="circuit-breaker">circuit breaker</Term> for no reason). It runs `initial_pull` again: a new start token first, then the backfill. Sync 3 in the case did exactly that, and the one re-read file was a duplicate.
+
+How much can a reset miss? Let $k$ be the number of files changed while the token was dead and $b$ the backfill size. The backfill re-reads the $b$ most recently modified files, so
+
+$$
+\text{changes not delivered} \;\le\; \max(0,\; k - b).
+$$
+
+Each of those files is still in the Drive and can still be found by `search_files`; what is lost is the event that it changed. Raising `initial_backfill`, up to 1,000, raises $b$.
+
+### Every other error has a direction
+
+| Drive answered | Directive |
+| --- | --- |
+| `401` | `AuthExpired`: the token is bad, refresh or reconnect |
+| `403` with `insufficient` in the body | `AuthExpired`: the granted OAuth scopes are too narrow |
+| `429`, or `403` with `rateLimitExceeded` or `userRateLimitExceeded` | `RateLimited`: wait for `Retry-After` (seconds or an HTTP date), 60 s if absent |
+| `5xx`, `408`, or no response | `Transient`: retry with backoff |
+| anything else | `Fatal`, with the first 512 characters of the body |
+
+In the test `unscoped_changes_emit_removed_tombstones_and_classify_errors`, a `429` with `Retry-After: 30` becomes `RateLimited { retry_after_secs: 30 }`, and a missing token becomes `AuthExpired` before any request is made.
+
+## 6. Acting on files
+
+Eight actions, in four groups. A host applies each group's policy before calling `execute`, and every receipt names its group in `metadata.action_group`:
+
+| Action group | Default policy | Actions |
+| --- | --- | --- |
+| `read_files` | `Allow` | `list_files`, `search_files`, `get_file`, `read_file` |
+| `write_files` | `Ask` | `create_doc`, `update_doc` |
+| `share_files` | `Ask` | `share_file` (`reader`, `commenter` or `writer`) |
+| `delete_files` | `Never` | `trash_file` |
+
+`Never` means an agent can't move a file to the trash until the owner changes that policy; and even then, there is no permanent delete action at all.
+
+### Reading without breaking a character
+
+`read_file` exports Google formats to something an assistant can read: Docs and Slides as `text/plain`, Sheets as `text/csv`, Drawings as `image/png`. Other files download as they are. Text comes back as `content`, binary as `content_base64`, and both stop at `max_content_bytes` (1 MiB by default, 10 MiB at most).
+
+A byte cap can fall in the middle of a character, because UTF-8 spends 1 to 4 bytes on one. The connector keeps only the longest prefix that is valid UTF-8, which drops at most 3 bytes.
+
+<details>
+<summary>Worked example: `café` with a 4-byte cap</summary>
+
+`café` is 5 bytes: `63 61 66 C3 A9`. The `é` is the two bytes `C3 A9`. A cap of 4 keeps `63 61 66 C3`, and `C3` alone is not a character. A lossy decoder would turn it into the replacement character `�`; `utf8_prefix` drops it and returns `caf`, with `truncated: true`. `bytes_returned` reports the 4 bytes that were read.
+
+<details>
+<summary>Try it: an emoji is 4 bytes. How many bytes can be dropped, at most, when the cap lands inside one?</summary>
+
+3: the cap can keep its first 1, 2 or 3 bytes, and all of them are dropped. Never more, because the character before it ended cleanly.
+
+</details>
+
+</details>
+
+### A document that can't be created twice
+
+`create_doc` has the classic retry problem: Drive accepted the upload, the reply was lost, and the caller retries. Without care, the owner gets two copies of `Vancouver packing list`.
+
+The connector stores a fingerprint of the request's <Term id="idempotency-key">idempotency key</Term> in the new file itself, as a private app property:
+
+$$
+\texttt{appProperties.opensecond\_idem} = \mathrm{hex}\bigl(\mathrm{SHA\text{-}256}(\text{key})\bigr).
+$$
+
+Before uploading, it asks Drive for a non-trashed file with that property and value. If one exists, it returns that file with `deduplicated: true` and uploads nothing. The marker lives with the document, in Drive, so the check works from any worker, after any crash, with no local ledger to lose.
+
+`update_doc` changes a file's name, description or content; `share_file` grants a role to an email address, optionally with a notification and a message; `trash_file` moves a file to the trash and returns it with `trashed: true`. Uploads use one `multipart/related` request: JSON metadata, then the content.
+
+### Discovery
+
+Right after connecting, `discover` lists the top level of the Drive and counts the items in up to 10 of its folders:
+
+```text title="DiscoverySummary"
+Found 2 top-level folders (Documents, Receipts) and 1 file
+```
+
+That is enough for a scope picker to show folder names with sizes, and to say "at least" when the Drive has more than one page of top-level items.
+
+## Where the guarantees stop holding
+
+- **Nested folders.** A scope follows direct children only. Files deeper down need their own folder in the scope.
+- **Removals under a scope.** A removed file carries no parents, so scoped connections don't emit tombstones. They see trashes, which most deletions start as, but not permanent removals.
+- **Long outages.** After a token expires, at most `initial_backfill` changed files are replayed. Changes to older files during the outage are not delivered as events.
+- **Shared drives.** Only the user's own Drive (`spaces=drive`) is followed. Changes in shared drives are skipped.
+- **Polling only.** There is no `changes.watch` push channel yet; the runtime polls.
+- **Revision numbers are Drive's.** The identity trusts that `version` goes up on every content change. If Drive ever reported an edit without a new version, that edit would dedupe away.
+- **There is a bug.** The crate has unit tests and seven end-to-end tests against a mock Drive and a mock OAuth token endpoint. It has had no independent audit.
+
+## Use it
+
+```rust title="Drive under the same OAuth manager as Gmail and Calendar"
+use std::sync::Arc;
+
+use opensecond_connector_core::{ActionConnector, TenantKey};
+use opensecond_connector_google_drive::{
+    DRIVE_FULL_SCOPE, GoogleDriveConnector, GoogleDriveConnectorConfig, GoogleDriveTargetConfig,
+    google_drive_oauth_provider,
+};
+use opensecond_connector_oauth::{InMemoryOAuthStore, LocalAesGcmCipher, OAuthManager, OAuthSecretStore};
+use opensecond_connector_runtime::{
+    ConnectionBinding, ConnectorRuntime, InMemoryEventSink, InMemorySecretStore,
+    InMemoryStateStore, RuntimeConfig,
+};
+
+let mut oauth = OAuthManager::new(
+    Arc::new(InMemoryOAuthStore::new()),
+    Arc::new(LocalAesGcmCipher::from_key([7_u8; 32])),
+    "worker-1",
+)?;
+oauth.register_provider(google_drive_oauth_provider(
+    "client-id",
+    "client-secret",
+    "https://app.example.com/oauth/callback",
+    [DRIVE_FULL_SCOPE],
+))?;
+let secrets = Arc::new(OAuthSecretStore::new(Arc::new(oauth), InMemorySecretStore::new()));
+
+let drive = Arc::new(GoogleDriveConnector::new(
+    GoogleDriveConnectorConfig::new()
+        .with_default_target(GoogleDriveTargetConfig::new().with_folders(["Documents"])),
+)?);
+let mut runtime = ConnectorRuntime::new(
+    RuntimeConfig::default(),
+    Arc::new(InMemoryStateStore::new()),
+    secrets,
+    Arc::new(InMemoryEventSink::new()),
+);
+runtime.register_connector(drive.clone())?;
+runtime.register_action_connector(drive as Arc<dyn ActionConnector>)?;
+runtime.bind_connection(ConnectionBinding::new(
+    TenantKey::new("org_maplewood", "drive-dana"),
+    "google-drive",
+))?;
+```
+
+Ask for `drive.readonly` if the assistant only reads; `drive` is needed for creating, editing and sharing.
+
+From here:
+
+- [The crate](https://github.com/opensecond/connectors/tree/main/crates/opensecond-connector-google-drive) and its README, with the module map in reading order
+- [The integration tests](https://github.com/opensecond/connectors/blob/main/crates/opensecond-connector-google-drive/tests/google_drive_integration.rs): every flow on this page against a mock Drive
+- [The connectors architecture](/connectors/architecture/): cursors, leases and commit-after-persist, which this connector relies on
+- [The glossary](/glossary/)

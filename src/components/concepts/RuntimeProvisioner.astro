@@ -1,0 +1,31 @@
+---
+// Provisioning: six stages from validate to ready; the three that hold a billing server can only fail through
+// a rollback that destroys it. Below, one deterministic cloud-init document, the server, and a firewall with three open ports.
+import { chev } from './geom';
+const stages = [20, 60, 100, 140, 180, 220];
+---
+
+{stages.slice(1).map((x, i) => <path class="ca-hair" d={`M${stages[i] + 5} 20H${x - 6}${chev(x - 6, 20, 0, 3.5)}`} />)}
+{stages.slice(0, 5).map((x) => <circle class="ca-ink ca-paper" cx={x} cy="20" r="3.4" />)}
+<circle class="ca-ink" cx="220" cy="20" r="6.5"></circle>
+<circle class="ca-solid" cx="220" cy="20" r="3.4"></circle>
+<path class="ca-guide" d="M100 31H180"></path>
+<path class="ca-hair ca-dash ca-flow" d="M100 25Q102 52 134 58"></path>
+<path class="ca-hair ca-dash ca-flow" d="M140 25V54"></path>
+<path class="ca-hair ca-dash ca-flow" d="M180 25Q178 52 146 58"></path>
+<circle class="ca-ink ca-paper" cx="140" cy="60" r="4"></circle>
+<path class="ca-hair" d={`M140 65V74${chev(140, 74, 90, 3.5)}`}></path>
+<path class="ca-ink ca-paper" d="M22 52H42L50 60V94H22Z"></path>
+<path class="ca-hair" d="M42 52V60H50M27 66H45M27 72H41M27 78H45M27 84H37"></path>
+<path class="ca-hair" d={`M54 88H108${chev(108, 88, 0)}`}></path>
+<rect class="ca-ink ca-paper" x="114" y="78" width="52" height="13" rx="2"></rect>
+<rect class="ca-ink ca-paper" x="114" y="93" width="52" height="13" rx="2"></rect>
+<circle class="ca-solid" cx="120" cy="84.5" r="1.3"></circle>
+<circle class="ca-solid" cx="120" cy="99.5" r="1.3"></circle>
+<path class="ca-hair" d="M140 84.5H160M140 99.5H160"></path>
+<g class="ca-move" style="--s:1.35">
+  <path class="ca-ink ca-strong" d="M134 81L146 103M146 81L134 103"></path>
+</g>
+<path class="ca-ink ca-strong" d="M196 72V80M196 86V90M196 96V100M196 106V112"></path>
+<path class="ca-hair ca-dash ca-flow" d="M170 83H216M170 93H216M170 103H216"></path>
+<path class="ca-hair" d={`${chev(216, 83, 0, 3.5)}${chev(216, 93, 0, 3.5)}${chev(216, 103, 0, 3.5)}`}></path>

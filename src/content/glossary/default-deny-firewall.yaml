@@ -1,0 +1,15 @@
+title: Default-deny firewall
+pillars:
+  - runtime
+short_intuition: Block every incoming connection, then open the few ports you mean to serve. What you forgot stays closed.
+real_life_example: "A new OpenSecond server runs `ufw default deny incoming`, then allows TCP 22 (SSH), 80 (certificate challenge and redirect) and 443 (Caddy with TLS): 3 of 65,535 ports. The server's own port, 18990, listens only on 127.0.0.1 and can't be reached from outside at all."
+full_explanation: |-
+  A firewall that blocks known-bad ports protects only against the services someone remembered. A default-deny firewall inverts that: the reachable surface is exactly the list of allowed ports, and a service started later by a package or a mistake is closed until someone opens it on purpose.
+
+  `opensecond-provisioner` writes this into first boot: deny incoming, allow outgoing, allow `OPEN_TCP_PORTS` = 22, 80 and 443, then enable. Behind it, the OpenSecond server binds to loopback and Caddy terminates TLS on 443. A single-label hostname gets no TLS front end, and the server is reached through an SSH tunnel instead.
+related:
+  - cloud-init
+  - privilege-separation
+  - allow-list-validation
+modules:
+  - runtime/provisioner

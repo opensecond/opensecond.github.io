@@ -1,0 +1,16 @@
+title: cloud-init user data
+pillars:
+  - runtime
+short_intuition: A document handed to a new cloud server that it runs once on first boot, before anyone logs in.
+real_life_example: "The provisioner renders 15,211 bytes of `#cloud-config` for a DigitalOcean droplet: authorize one SSH key, turn off password login, open TCP 22, 80 and 443, install Caddy and the OpenSecond server. The droplet is locked down before its first login."
+full_explanation: |-
+  Almost every Linux cloud image runs `cloud-init` at first boot. It reads user data supplied with the create request, usually YAML starting with `#cloud-config`, and applies it: hostname, users and keys, packages, files to write, commands to run. Whatever it says is done as root, which makes it both the best place to harden a server and the worst place to let unchecked input in.
+
+  `opensecond-provisioner` renders it with a pure function, `render_cloud_init`: no timestamps or random values, so the same spec gives the same bytes and a golden test pins the whole document. User values pass allow-lists before rendering and are quoted when written; scripts are fixed text; commands use exec form, which no shell parses. The result must fit in 32 KiB, Hetzner's limit. Anything on the server can read user data back from the provider's metadata service, so it should hold no long-lived secrets.
+related:
+  - allow-list-validation
+  - default-deny-firewall
+  - idempotent-reconciliation
+  - compensating-rollback
+modules:
+  - runtime/provisioner

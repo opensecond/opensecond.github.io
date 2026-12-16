@@ -1,0 +1,18 @@
+title: Allow-list validation
+pillars:
+  - runtime
+  - connectors
+short_intuition: Say which few characters a value may hold and refuse everything else, instead of listing the dangerous ones and hoping the list is complete.
+real_life_example: "A provisioner hostname may hold only `a-z`, `0-9`, `-` and `.`. The value `box\\nruncmd: [rm, -rf, /]` fails at its line break, byte 3, before any YAML is written. A deny-list that only stripped quotes would have let it through."
+full_explanation: |-
+  A deny-list names known dangers (quotes, `$`, backslashes) and passes everything else, so it fails open: the danger nobody listed gets through. An allow-list names what a field legitimately needs and fails closed.
+
+  `opensecond-provisioner` gives every field its own narrow alphabet: `[a-z0-9-]` for regions and sizes, lowercase RFC 1123 for hostnames, `[A-Za-z0-9_-]` for join codes, `[0-9A-Za-z.+-]` for versions, and a structural check for SSH keys. None of these alphabets contains shell or YAML syntax. The renderer quotes values as well, so an injection needs both layers to fail, and a property test checks that no accepted value ever holds a dangerous character. Errors report the field and byte position, never the value, so a rejected join code is not echoed into logs.
+related:
+  - header-injection
+  - cloud-init
+  - property-based-testing
+  - secret-redaction
+modules:
+  - runtime/provisioner
+  - connectors/imap

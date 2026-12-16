@@ -1,0 +1,443 @@
+---
+title: "Mail by app password: an IMAP cursor that survives a rebuilt mailbox"
+crateName: "opensecond-connector-imap"
+description: "How an IMAP and SMTP connector syncs Gmail, iCloud Mail, Fastmail or any host with an app password: TLS only, a (UIDVALIDITY, last UID) cursor per folder, bounded backfill, one identity per message, and drafts that can't be saved twice."
+date: 2026-12-16
+status: "live"
+repoPath: "crates/opensecond-connector-imap"
+---
+
+import Term from '../../../components/Term.astro';
+
+You want your assistant to read your mail, and your provider is iCloud, or Fastmail, or a small host your company runs. None of them offers an OAuth app you can register in five minutes. What all of them offer is the oldest interface in email: IMAP for reading, SMTP for sending, and an <Term id="app-specific-password">app-specific password</Term> that can be revoked without touching your real one.
+
+The protocols are old, but the hard part is not parsing them. It is remembering, across months of pulls, which messages you have already seen, in a mailbox the server is allowed to renumber whenever it likes. `opensecond-connector-imap` solves that with a two-number cursor per folder, and everything else in the crate follows from taking that cursor seriously. Hover over a dotted word, or tap it, for a short explanation.
+
+## A real case first
+
+<div class="example-box">
+
+**Input.** Alice connects her Gmail account with the Gmail preset and an app password. Her `INBOX` holds five messages from Bob, `Invoice 1` to `Invoice 5`, each with a `Message-ID` like `<msg-3@example.com>`. To make the numbers small, the connection backfills the newest 3 messages on first sync and fetches at most 2 per pull:
+
+```rust title="The mailbox"
+ImapConfig::preset(ImapPreset::Gmail, "alice@example.com")
+    .with_initial_backfill(3)
+    .with_max_messages_per_pull(2)
+```
+
+**What happens.** The runtime calls `pull` again and again. Each call opens one TLS session, opens `INBOX` read-only, decides which UIDs are new, fetches them, and returns events with a new cursor:
+
+| Pull | The server holds | Fetched | Events | `has_more` | Cursor for `INBOX` after it |
+| --- | --- | --- | --- | --- | --- |
+| 1 | UIDs 1 to 5, `UIDVALIDITY 1` | UIDs 3, 4 | `msg-3`, `msg-4` | yes | `(1, 4)` |
+| 2 | same | UID 5 | `msg-5` | no | `(1, 5)` |
+| 3 | same | nothing | none | no | `(1, 5)` |
+| 4 | `Snow day schedule` arrives as UID 6 | UID 6 | `msg-6` | no | `(1, 6)` |
+| 5 | the server rebuilds the folder: `UIDVALIDITY 2`, UIDs renumbered 1 to 6 | UIDs 4, 5 | `msg-4`, `msg-5` | yes | `(2, 5)` |
+| 6 | same | UID 6 | `msg-6` | no | `(2, 6)` |
+
+The cursor the runtime stores after pull 3 is this JSON, and nothing else:
+
+```json title="ImapCursor, encoded"
+{"version":1,"folders":{"INBOX":{"uidvalidity":1,"last_uid":5}}}
+```
+
+**Output.** Six messages, each delivered to the assistant exactly once. Pulls 5 and 6 re-read three messages the runtime had already stored; their events carry the same `Message-ID`s, so the runtime's dedupe drops all three. Nothing was marked as read on the server, because every read used `EXAMINE` and `BODY.PEEK`.
+
+</div>
+
+Pull 5 is the interesting one. The server said "everything you know about UIDs in this folder is now wrong", and the connector believed it. The rest of this page explains why that sentence exists in IMAP, and what the crate does around it.
+
+<details>
+<summary>Run it yourself</summary>
+
+The case above is the integration test `backfill_incremental_budget_and_uidvalidity_reset`. It runs against `MockMailTransport`, an in-memory mail server, so it needs no network:
+
+```sh
+cargo test -p opensecond-connector-imap
+```
+
+</details>
+
+## The connector in one picture
+
+<div class="diagram">
+
+```mermaid
+flowchart TB
+    rt["ConnectorRuntime: pull(tenant, cursor)"]
+    imap["ImapConnector"]
+    sec["SecretStore: imap_app_password"]
+    port["MailTransport port"]
+    net["NetworkMailTransport: TCP + rustls"]
+    mock["MockMailTransport: in memory"]
+    batch["SyncBatch: events + next cursor + has_more"]
+    rt --> imap
+    sec --> imap
+    imap --> port
+    port --> net
+    port --> mock
+    imap --> batch
+```
+
+</div>
+
+`ImapConnector` implements three contracts from `opensecond-connector-core`: `IngestConnector` (pull new mail as <Term id="signal-event">`SignalEvent`</Term>s), `ActionConnector` (`send_email`, `create_draft`, `search_mail`) and `DiscoveryConnector` (list folders with counts). It never opens a socket. It talks to a `MailTransport`, which hands back an `ImapSession` or an `SmtpSession`. The production transport speaks the protocols over TLS; the mock is a mail server in a `Mutex`, which is how every test in the crate runs offline. That is a <Term id="hexagonal-port">hexagonal port</Term>, the same shape the runtime uses for its stores.
+
+The manifest says what the connector is, before any code runs:
+
+| Field | Value |
+| --- | --- |
+| `id` | `imap` |
+| `category` | `mail_chat` |
+| `auth_flow` | `ApiKey`: the app password |
+| Capabilities | read and act, no watch |
+
+Six ideas carry the crate: TLS that can't be downgraded, a cursor that knows when it is stale, a budget that bounds every pull, one identity per message, actions that can be retried, and I/O with a deadline on every step.
+
+## 1. Presets, app passwords, and TLS only
+
+Four presets fill in the servers:
+
+| Preset | IMAP | SMTP | Drafts folder |
+| --- | --- | --- | --- |
+| `ImapPreset::Gmail` | `imap.gmail.com:993`, TLS | `smtp.gmail.com:465`, TLS | `[Gmail]/Drafts` |
+| `ImapPreset::ICloud` | `imap.mail.me.com:993`, TLS | `smtp.mail.me.com:587`, `STARTTLS` | `Drafts` |
+| `ImapPreset::Fastmail` | `imap.fastmail.com:993`, TLS | `smtp.fastmail.com:465`, TLS | `Drafts` |
+| `ImapPreset::Custom` | any host and port | any host and port, or none | `Drafts` |
+
+The Gmail preset is what the setup screen calls "Gmail Quick": no Google Cloud project, no OAuth consent screen, just two-step verification and an app password. The password lives in the tenant's `SecretStore` under `imap_app_password` and never appears in `Debug` output.
+
+`TlsMode` has exactly two values, and neither of them is plaintext:
+
+- `TlsMode::Implicit`: TLS from the first byte (ports 993 and 465).
+- `TlsMode::StartTls`: a plaintext greeting, then the `STARTTLS` command, then TLS, before any credential is sent (ports 143 and 587).
+
+Certificates are checked by the operating system's verifier through `rustls-platform-verifier`. `NetworkMailTransport::with_tls_config` takes a custom `rustls` configuration, for a host signed by a private certificate authority.
+
+### The two ways `STARTTLS` goes wrong
+
+`STARTTLS` starts in the clear, and anything in the clear can be changed by whoever sits on the path. The crate refuses two things.
+
+**A server that doesn't offer it.** An attacker who strips `STARTTLS` from the server's capability list hopes the client will shrug and log in anyway. The SMTP client checks the `EHLO` reply first and stops with "SMTP server does not offer STARTTLS; refusing to send credentials in plaintext". The password never leaves the machine.
+
+**A server that says too much.** This is <Term id="starttls-injection">STARTTLS command injection</Term>. Picture the bytes a man in the middle can send after the client asks for TLS:
+
+```text title="What arrives in one TCP read, in the clear"
+A0001 OK Begin TLS negotiation now\r\n
+* CAPABILITY IMAP4rev1 AUTH=PLAIN\r\n
+```
+
+The first line is the server's go-ahead. The second was never sent by the server: the attacker appended it. A client that keeps its read buffer across the TLS handshake would later read that line *as if it had arrived inside the encrypted session*, from the authenticated server. So right after the `OK`, both clients look at their buffer. If it holds a single byte, the connection ends with "IMAP server sent data after STARTTLS; refusing to continue". Only an empty buffer is handed to the TLS handshake.
+
+<details>
+<summary>Try it: a server on port 143 never mentions `STARTTLS` and offers `LOGIN` right away. What happens?</summary>
+
+With a `TlsMode::StartTls` endpoint, the IMAP client reads the greeting and sends `STARTTLS` straight away, whatever the greeting advertised. A server that doesn't support it answers `BAD` or `NO`, the command fails, and the connector returns an error before `LOGIN` is ever sent. There is no setting that turns this off: the enum has no third value. The test `smtp_without_starttls_never_sends_credentials` checks the SMTP side against a local plaintext listener.
+
+</details>
+
+## 2. A cursor that knows when it is stale
+
+### What a UID promises
+
+Every message in an IMAP folder has a **UID**, a 32-bit number the server assigns when the message arrives. RFC 3501 makes it two promises, inside one folder:
+
+1. UIDs only go up. If message $b$ arrives after message $a$, then $\mathrm{uid}(b) > \mathrm{uid}(a)$.
+2. A UID is never given to a different message.
+
+That makes "what is new since I last looked" a single comparison. If $\ell$ is the highest UID already emitted, the new messages are
+
+$$
+\mathrm{New}(\ell) = \{\, m \in \text{folder} : \mathrm{uid}(m) > \ell \,\}.
+$$
+
+The connector asks for them with `UID SEARCH UID ℓ+1:*`, fetches them in ascending order, and moves $\ell$ to the largest one it fetched. Because of promise 1, every message that arrives later has a UID above the new $\ell$, so nothing slips between two pulls.
+
+### What a UID doesn't promise
+
+Both promises have an escape hatch. A server may rebuild a folder (a restored backup, a migration, a repaired index) and hand out UIDs from scratch. When it does, it must change the folder's **UIDVALIDITY**, a second 32-bit number reported every time the folder is opened. The pair is the real identity:
+
+$$
+\text{a UID means something only as } (v, u), \quad v = \mathrm{UIDVALIDITY}.
+$$
+
+So the cursor stores the pair. `FolderCursor { uidvalidity, last_uid }` is kept per folder, and `ImapCursor::resume_point(folder, v)` returns $\ell$ only when the stored epoch equals the folder's current one. Otherwise it returns `None`, and the folder is treated as never seen: backfill the newest messages, as in pull 5 of the case. That is the <Term id="uidvalidity">UIDVALIDITY epoch</Term> rule.
+
+<details>
+<summary>Worked example: what goes wrong if you ignore UIDVALIDITY</summary>
+
+Say the cursor says `last_uid = 10`. Overnight the server restores `INBOX` from a backup that holds 6 of those 10 messages, renumbers them 1 to 6, and bumps `UIDVALIDITY`. Then 4 new messages arrive as UIDs 7, 8, 9 and 10.
+
+A client that only compares UIDs asks for `UID SEARCH UID 11:*`. No message has a UID of 11 or more, so by the rule in the next section the server answers with the highest UID it has, 10, and the client filters it out because $10 \le 10$. The 4 new messages are **never** delivered, and nothing anywhere reports an error.
+
+With the epoch check, the stored pair `(1, 10)` doesn't match the folder's `(2, ·)`, so the folder is backfilled. With the default window of 25 all 10 messages are fetched: the 4 new ones are delivered, and the 6 restored ones dedupe by `Message-ID`.
+
+<details>
+<summary>Try it: the backfill window is 25 and the restored folder holds 400 messages. How many reach the assistant, and how many are dropped as duplicates?</summary>
+
+25 are fetched: sequence numbers 376 to 400. The 4 new messages are among the newest, so they are delivered. The other 21 were stored before, so the runtime drops them as duplicates. Messages older than the window are not re-read at all, which is fine: they were delivered the first time.
+
+</details>
+
+</details>
+
+### The one line of RFC 3501 that bites
+
+`UID SEARCH UID 6:*` looks like "UIDs from 6 upward". But `*` means "the largest UID in the folder", and RFC 3501 says a range `a:b` is the same as `b:a`. If the largest UID is 5, the range is `5:6`, and the server answers with UID 5, which the client has already emitted.
+
+That is why `uids_after` keeps only the UIDs that are strictly greater than $\ell$, and why `pull_folders` filters again with the same floor. Pull 3 in the case is exactly this situation: it asks for `UID SEARCH UID 6:*` on a folder whose last UID is 5. A real server answers `5`; the filter removes it, and pull 3 emits nothing, as it should.
+
+### A folder with nothing to backfill
+
+When a folder is new to the cursor and `initial_backfill` is `0` ("start from now"), there is no fetched UID to remember. The connector stores `UIDNEXT − 1` instead: the UID the *next* message will get, minus one. So the first message that arrives after connecting is the first one delivered.
+
+## 3. A budget for every pull
+
+A first sync on a mailbox with 40,000 messages must not try to fetch 40,000 messages. Two numbers bound it:
+
+| Setting | Default | Range | Bounds |
+| --- | --- | --- | --- |
+| `initial_backfill` | 25 | 0 to 500 | messages fetched the first time a folder is seen, or after a new `UIDVALIDITY` |
+| `max_messages_per_pull` | 50 | 1 to 500 | messages fetched in one pull, across **all** folders |
+
+The backfill uses sequence numbers, not UIDs: with $n$ messages in a folder and a window of $b$, it asks for the UIDs at positions
+
+$$
+\max(n - b,\; 0) + 1 \;\text{ through }\; n.
+$$
+
+The budget $B$ is shared. Folders are walked in the configured order; each one takes as many UIDs as it has, up to what is left of $B$, oldest first. When a folder has more than the budget allows, the connector keeps the oldest ones, moves $\ell$ to the last of them, and sets `has_more`. Folders after the point where the budget ran out are not even opened; their checkpoints are copied forward untouched. `has_more` tells the runtime to pull again at once, without waiting for the next poll.
+
+If $N$ new messages are waiting in total, draining them takes
+
+$$
+\left\lceil N / B \right\rceil \text{ pulls}.
+$$
+
+<details>
+<summary>Worked example: a scope of three folders on first sync</summary>
+
+The connection follows `INBOX`, `Receipts` and `School`, each with hundreds of messages. Defaults: $b = 25$, $B = 50$.
+
+- **Pull 1.** `INBOX` is new: 25 messages. `Receipts` is new: 25 messages. The budget is now 0, so `School` is not opened, keeps no checkpoint, and `has_more` is set. 50 events.
+- **Pull 2.** `INBOX` resumes from its $\ell$: nothing new. `Receipts`: nothing new. `School` is new: 25 messages. 25 events, `has_more` clear.
+
+Two pulls, 75 messages, and no pull ever fetched more than 50.
+
+<details>
+<summary>Try it: Alice comes back from a week away to 120 new messages in `INBOX`. How many pulls, and which messages come first?</summary>
+
+$\lceil 120 / 50 \rceil = 3$ pulls of 50, 50 and 20, oldest first, because the UIDs are sorted ascending before the budget cuts them. The runtime runs the second and third pulls straight away because the first two set `has_more`.
+
+</details>
+
+</details>
+
+Two more bounds apply to each message: it is fetched up to `max_message_bytes` (1 MiB by default, 25 MiB at most; a larger message arrives truncated and says so in `message_truncated`), and its text body is kept up to `max_body_chars` (32,768 by default; `body_truncated` marks a cut).
+
+## 4. One message, one identity
+
+Each fetched message is parsed as RFC 5322 and becomes one `SignalEvent` of kind `Message`. The question that matters for the runtime is its `external_id`, because that is what the runtime deduplicates on (<Term id="external-identity">`ExternalIdentity`</Term>):
+
+$$
+\mathrm{external\_id}(m) =
+\begin{cases}
+\text{the Message-ID header, without brackets} & \text{if present} \\
+\texttt{folder:uidvalidity:uid} & \text{otherwise.}
+\end{cases}
+$$
+
+A UID would be a poor identity: it changes when the folder is rebuilt, and it differs between folders. The `Message-ID` is set by the sender and travels with the message. So the same message read twice survives as one event:
+
+- **across a rebuild.** Pulls 5 and 6 in the case re-read `msg-4`, `msg-5` and `msg-6`; the runtime saw three known ids and dropped them.
+- **across folders.** In Gmail, a message with two labels shows up in two IMAP folders. The test `runtime_sync_dedupes_and_scope_adds_folders` files `<msg-1@example.com>` in both `INBOX` and `Receipts`; after `Receipts` is added to the scope, the second sync reports `emitted: 1, deduped: 1`.
+
+The rest of the event is filled in from the headers:
+
+| Field | Taken from |
+| --- | --- |
+| `thread_key` | the first `References` id, else `In-Reply-To`, else the message's own id |
+| `sender_key` | the `From` address, lowercased |
+| `occurred_at_utc` | the `Date` header, else the server's `INTERNALDATE`, else now |
+| headers | `subject`, `from`, `to`, `cc`, `message_id`, `in_reply_to`, `folder` |
+| metadata | `folder`, `uid`, `uidvalidity`, `provider`, `size_bytes` |
+| attachments | a lazy `AttachmentRef` each; nothing is downloaded |
+
+Taking `thread_key` from the *first* `References` id means every reply in a thread points at the message that started it, so a whole conversation shares one key downstream.
+
+<details>
+<summary>Worked example: a message with no `Message-ID`</summary>
+
+A cron job on an old server sends mail without a `Message-ID`. It lands in `INBOX` with `UIDVALIDITY 7` as UID 42. Its `external_id` is `INBOX:7:42`, and its `thread_key` is the same string.
+
+That id is unique, but it is not stable across a rebuild. If the server later moves to `UIDVALIDITY 8`, the same message is backfilled as `INBOX:8:3`, a new id, and is delivered a second time. That is the honest cost of a missing header.
+
+<details>
+<summary>Try it: the same id-less message is also filed in `Archive`. How many events?</summary>
+
+Two: `INBOX:7:42` and something like `Archive:12:9`. Without a `Message-ID` there is nothing to tell that they are the same message.
+
+</details>
+
+</details>
+
+Folder names are UTF-8 in the configuration and in events, and modified UTF-7 on the wire, as RFC 3501 requires: `Reçus` is sent as `Re&AOc-us`, and `R&D` as `R&-D`.
+
+## 5. Actions you can retry
+
+Three actions, each in an action group with a default policy the host applies before calling `execute`:
+
+| Action group | Default policy | Mutating | Action |
+| --- | --- | --- | --- |
+| `read_mail` | `Allow` | no | `search_mail` (plus ingest and discovery) |
+| `draft_mail` | `Ask` | yes | `create_draft` |
+| `send_mail` | `Ask` | yes | `send_email` |
+
+`action_group_for(action)` returns the group, so a host can ask the owner before a send without knowing anything about mail.
+
+### A Message-ID from the idempotency key
+
+Every mail action must carry an <Term id="idempotency-key">idempotency key</Term>; an empty one is refused. The connector turns it into the message's id with a <Term id="deterministic-message-id">deterministic Message-ID</Term>:
+
+$$
+\mathrm{id} = \mathrm{hex}\bigl(\mathrm{SHA\text{-}256}(\text{tenant} \,\|\, \texttt{\textbackslash n} \,\|\, \text{key})\bigr)_{[0,32)} \;\texttt{@}\; \text{domain of From}.
+$$
+
+For the tenant `owner:mail-alice` and the key `draft-1`, sending from `alice@example.com`:
+
+```text title="deterministic_message_id"
+SHA-256("owner:mail-alice\ndraft-1") = 2e1ce6e32284bebfda25aeb94e360ce7…
+Message-ID: <2e1ce6e32284bebfda25aeb94e360ce7@example.com>
+```
+
+The same request always renders the same message, so a retry can *find* its earlier attempt. `create_draft` opens the drafts folder, runs `UID SEARCH HEADER Message-ID <that id>`, and returns the draft it finds with `already_existed: true`. Only when there is none does it `APPEND` a new one, with the flags `\Draft` and `\Seen`. In the test `send_email_and_idempotent_draft`, the same draft request runs twice and `[Gmail]/Drafts` still holds exactly one message.
+
+How likely is it that two *different* keys collide? The id keeps 32 hex digits, 128 bits. By the <Term id="birthday-bound">birthday bound</Term>, $n$ keys collide with probability at most
+
+$$
+p \le \frac{n^2}{2^{129}}.
+$$
+
+<details>
+<summary>Worked example: a billion drafts</summary>
+
+With $n = 10^9$, $n^2 = 10^{18}$ and $2^{129} \approx 6.8 \times 10^{38}$, so $p \le 1.5 \times 10^{-21}$. A tenant would need to write about $2^{64} \approx 1.8 \times 10^{19}$ drafts before a collision got even odds. The tenant is in the hash too, so two tenants using the same key get different ids.
+
+<details>
+<summary>Try it: why put the tenant in the hash at all, when the key is already unique per request?</summary>
+
+Keys are chosen by callers, and two callers can pick the same one: `reply-1` is an obvious name. Without the tenant, two people who both used `reply-1` would render the same `Message-ID`, and one person's `create_draft` could find the other's draft in a shared folder and report it as its own.
+
+</details>
+
+</details>
+
+### Nothing smuggled into a header
+
+Mail headers are lines, and a line break inside a value starts a new header. That is <Term id="header-injection">header injection</Term>: a subject of `x\r\nBcc: eve@example.com` would quietly copy Eve on the message. `OutgoingMessage::from_payload` refuses, before anything is sent:
+
+- line breaks in the subject or the display name;
+- anything but a bare `name@domain` address, so `Bob <bob@example.com>` is refused too;
+- a `Message-ID` in `in_reply_to` or `references` that holds whitespace, a control character or a stray bracket;
+- more than 100 recipients across `to`, `cc` and `bcc`;
+- bodies over 5 MiB.
+
+The test sends exactly that subject and gets a `Fatal` error, and the mock server's sent count stays at 1. `bcc` addresses go into the SMTP envelope only and never into a header. Non-ASCII subjects and display names are written as RFC 2047 encoded words; bodies are UTF-8 in base64, with an optional `multipart/alternative` HTML part.
+
+`search_mail` is read-only: it opens a folder with `EXAMINE`, searches by text, sender, subject and date (`since: "2026-12-01"` becomes the IMAP date `1-Dec-2026`), and returns at most 50 summaries, newest first, each with a 280-character snippet.
+
+## 6. A deadline on every step
+
+A mail server can be slow, broken or hostile, and the connector must still come back. Every step is bounded:
+
+| What | Bound |
+| --- | --- |
+| TCP connect, then the TLS handshake | 15 s each by default |
+| each read and write | 30 s by default, 300 s at most |
+| one protocol line | 64 KiB |
+| one literal (a message body) | `max_message_bytes` + 4,096 bytes |
+| one `UID FETCH` | 50 UIDs; larger sets are split |
+| one SMTP reply | 256 lines |
+
+Failures become retry directives the runtime already understands:
+
+| What happened | Directive |
+| --- | --- |
+| the server rejected the login, or the app password is missing or empty | `AuthExpired`: stop, ask the owner |
+| timeout, dropped connection, `BYE`, SMTP `4xx` | `Transient`: try again later with backoff |
+| a folder that doesn't exist, SMTP `5xx`, a malformed payload | `Fatal`: retrying won't help |
+
+`AuthExpired` matters most: a revoked app password must open the runtime's <Term id="circuit-breaker">circuit breaker</Term> rather than hammer the server with failed logins until the provider locks the account. The test `credential_failures_are_auth_expired` checks that a missing and a wrong app password both end in `AuthExpired`, and that a folder which doesn't exist ends in `Fatal`.
+
+### Discovery
+
+Right after connecting, `discover` lists the folders and runs `STATUS` on up to 50 of them, `INBOX` first, to tell the owner what they connected:
+
+```text title="DiscoverySummary"
+Found 6 folders with 1240 messages (12 unread in INBOX)
+```
+
+Each folder comes back as a `DiscoveredResource` with its message count, unread count and `UIDVALIDITY`, which is what a scope picker needs to offer "Receipts (310 messages)".
+
+### Choosing folders
+
+`ImapConfig::folders` defaults to `["INBOX"]`. A connection's stored scope, `{"folders": ["INBOX", "Receipts"]}` or just the array, is applied with `ImapConnector::bind_tenant_scope`; `null` resets it to `INBOX`. A folder added to the scope starts with the backfill window; a folder dropped from it loses its checkpoint at the next pull, because the new cursor only carries the folders it walked.
+
+## Where the guarantees stop holding
+
+- **A sender that reuses `Message-ID`s.** Identity rests on the sender's promise that the id is unique. A broken mailer that sends every message as `<1@localhost>` will see all but the first dropped as duplicates.
+- **A retried `send_email`.** SMTP has nothing to search. If the server accepted a message and the reply was lost, a retry sends it again, with the same `Message-ID`. Many mail clients fold the two together; the protocol doesn't promise it. Drafts are idempotent because IMAP can be searched first; sends are not.
+- **A server that breaks its UID promises without changing `UIDVALIDITY`.** The cursor trusts the epoch. A server that renumbers in place can make messages invisible until the next rebuild.
+- **The Sent folder.** `send_email` doesn't copy the message to Sent. Gmail files mail sent over SMTP there by itself; other hosts may not.
+- **Polling only.** There is no `IDLE` yet, so new mail arrives on the runtime's poll, not the moment it lands.
+- **No OAuth.** Login is IMAP `LOGIN` and SMTP `AUTH PLAIN` or `AUTH LOGIN` with an app password. For OAuth, use the Gmail or Outlook connectors.
+- **Attachments are references.** They are listed, not downloaded, and the actions can't attach files yet.
+- **There is a bug.** The crate has unit tests, protocol tests against scripted servers over in-memory pipes, and end-to-end tests through the runtime. It has had no independent audit.
+
+## Use it
+
+```rust title="An iCloud mailbox, registered with the runtime"
+use std::sync::Arc;
+
+use opensecond_connector_core::{ActionConnector, TenantKey};
+use opensecond_connector_imap::{ImapConfig, ImapConnector, ImapConnectorConfig, ImapPreset};
+use opensecond_connector_runtime::{
+    ConnectionBinding, ConnectorRuntime, InMemoryEventSink, InMemorySecretStore,
+    InMemoryStateStore, RuntimeConfig,
+};
+
+let mailbox = ImapConfig::preset(ImapPreset::ICloud, "alice@example.com")
+    .with_display_name("Alice Martin")
+    .with_folders(["INBOX", "Receipts"]);
+let imap = Arc::new(ImapConnector::new(
+    ImapConnectorConfig::new().with_default_target(mailbox),
+)?);
+
+let mut runtime = ConnectorRuntime::new(
+    RuntimeConfig::default(),
+    Arc::new(InMemoryStateStore::new()),
+    Arc::new(InMemorySecretStore::new()), // holds `imap_app_password`
+    Arc::new(InMemoryEventSink::new()),
+);
+runtime.register_connector(imap.clone())?;
+runtime.register_action_connector(imap as Arc<dyn ActionConnector>)?;
+runtime.bind_connection(ConnectionBinding::new(TenantKey::owner("mail-alice"), "imap"))?;
+```
+
+For a host of your own, `ImapConfig::custom` takes the endpoints directly:
+
+```rust
+ImapConfig::custom(
+    "alice@example.com",
+    ServerEndpoint::new("mail.example.com", 993, TlsMode::Implicit),
+    Some(ServerEndpoint::new("mail.example.com", 587, TlsMode::StartTls)),
+)
+```
+
+From here:
+
+- [The crate](https://github.com/opensecond/connectors/tree/main/crates/opensecond-connector-imap) and its README, with the module map in reading order
+- [The integration tests](https://github.com/opensecond/connectors/blob/main/crates/opensecond-connector-imap/tests/imap_integration.rs): every flow on this page, end to end
+- [The connectors architecture](/connectors/architecture/): cursors, leases and commit-after-persist, which this connector relies on
+- [The glossary](/glossary/)

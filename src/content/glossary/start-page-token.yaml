@@ -1,0 +1,18 @@
+title: Start page token snapshot
+pillars:
+  - connectors
+short_intuition: Take your place in the change log first, then read today's state. Anything that changes in between shows up twice, never zero times.
+real_life_example: "On first sync the Drive connector gets start token `100`, then lists the 25 most recently modified files. Dana saves an edit between the two calls; it appears in the backfill and again on the first changes page with the same id, `budget:v12`, and the runtime keeps one."
+full_explanation: |-
+  A change-log API (Google Drive's `changes.list`, and many CDC feeds) needs a starting point, and a new connection also wants some current state to show. Doing both naively leaves a race.
+
+  If the backfill is read at time `t_b` and the start token is taken at `t_s`, the log covers changes after `t_s` and the backfill covers state as of `t_b`. With `t_s < t_b`, every moment is covered and the overlap between them is absorbed by deduplication. With `t_b < t_s`, a change between the two calls is in neither and is silently lost.
+
+  `opensecond-connector-google-drive` therefore calls `changes.getStartPageToken` first, then lists files, and stores the token as its cursor. It does the same after a token expires.
+related:
+  - cursor-watermark
+  - cursor-expiration
+  - cdc
+  - revision-keyed-identity
+modules:
+  - connectors/google-drive

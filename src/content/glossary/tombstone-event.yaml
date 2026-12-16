@@ -1,0 +1,15 @@
+title: Tombstone event
+pillars:
+  - connectors
+short_intuition: An event that says "this thing is gone", for when there is nothing left to describe but its id.
+real_life_example: "Drive reports that file `gone-1` was removed at 16:00 UTC. There is no file body to read, so the connector emits `gone-1:removed:2026-12-11T16:00:00Z` with `change_type: removed`, and the assistant stops offering it."
+full_explanation: |-
+  Change feeds report deletions with little more than an id and a time. Downstream systems still need to hear about them, or they keep answering questions with things that no longer exist.
+
+  `opensecond-connector-google-drive` turns a removed change into a `Document` event whose id is `fileId:removed:<change time>` and whose body says the file was removed or is no longer accessible. Because a removal carries no parent folders, a connection limited to certain folders can't tell whether the file was ever in scope, so tombstones are only emitted for unscoped connections.
+related:
+  - revision-keyed-identity
+  - external-identity
+  - signal-event
+modules:
+  - connectors/google-drive

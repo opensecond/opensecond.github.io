@@ -57,12 +57,12 @@ export const PILLARS: Record<PillarId, Pillar> = {
     repo: 'https://github.com/opensecond/runtime',
     question: 'Who is this machine, do I trust it, and what may it do on my behalf?',
     summary:
-      'Zero-I/O systems primitives: machine identity, install lifecycle, capability authority, durable execution, a secret vault, relationship-based access, fleet liveness and multi-agent turn routing.',
+      'Zero-I/O systems primitives: machine identity, install lifecycle, capability authority, durable execution, a secret vault, relationship-based access, fleet liveness, multi-agent turn routing and self-host provisioning.',
     intro: [
       'OpenSecond Runtime is the identity, trust and systems foundation beside Cognition and Connectors. It is a public Rust workspace of small crates that do no I/O of their own.',
-      'Each one answers a single question about machines that work together: who is this, do I trust it, what exactly did it say, what may it do on my behalf, how does its work survive a crash, where does it keep its secrets, who may see what it holds, is it still there and free to take more work, which agent answers when several share a conversation, and how does it get onto a machine and off again without leaving a mess? Each is written to be read, with the mathematics worked through in small numbers and a plain account of where its promises stop.',
+      'Each one answers a single question about machines that work together: who is this, do I trust it, what exactly did it say, what may it do on my behalf, how does its work survive a crash, where does it keep its secrets, who may see what it holds, is it still there and free to take more work, which agent answers when several share a conversation, how does it get onto a machine and off again without leaving a mess, and how does a new server get built in your own cloud account without a failed one left billing? Each is written to be read, with the mathematics worked through in small numbers and a plain account of where its promises stop.',
     ],
-    order: ['identity', 'install', 'capability', 'durable', 'vault', 'rebac', 'fleet', 'agent-turn'],
+    order: ['identity', 'install', 'capability', 'durable', 'vault', 'rebac', 'fleet', 'agent-turn', 'provisioner'],
     crates: [],
     planned: [
       {
@@ -91,12 +91,12 @@ export const PILLARS: Record<PillarId, Pillar> = {
     repo: 'https://github.com/opensecond/connectors',
     question: 'How do outside signals arrive exactly once, in order, without leaking authority?',
     summary:
-      'Modular connector contracts and hybrid push/pull ingestion: tenant isolation, cursors, fencing leases, commit-after-persist dedupe, and adapters for GitHub, Gmail, Google Calendar, Outlook, Slack and MCP.',
+      'Modular connector contracts and hybrid push/pull ingestion: tenant isolation, cursors, fencing leases, commit-after-persist dedupe, and adapters for GitHub, Gmail, IMAP and SMTP mail, Google Calendar, Google Drive, Outlook, Slack and MCP.',
     intro: [
       'OpenSecond Connectors is the full-I/O sibling of Cognition: a public Rust 2024 multi-crate workspace for modular connector contracts and hybrid push/pull ingestion.',
       'Every crate separates pure contracts from async runtime coordination and storage ports, so you can study ingestion mechanics from first principles and hand clean, deduplicated signals straight to OpenSecond Cognition.',
     ],
-    order: ['architecture'],
+    order: ['architecture', 'imap', 'google-drive'],
     crates: [
       { name: 'opensecond-connector-core', explainer: 'architecture', section: '#component-1-identity-manifest',
         description: 'Pure zero-I/O connector contracts: TenantKey, ConnectorManifest, SignalEvent, ExternalIdentity, cursors, fencing leases, health, retry directives, and async ports.' },
@@ -112,6 +112,10 @@ export const PILLARS: Record<PillarId, Pillar> = {
         description: 'Inbound GitHub connector: constant-time HMAC-SHA256 webhook verification and ETag/rate-limit aware REST v3 cursor polling.' },
       { name: 'opensecond-connector-gmail',
         description: 'Gmail connector: History API cursor sync, Pub/Sub push hints, watch renewal, attachment download, and RFC 2822 MIME actions.' },
+      { name: 'opensecond-connector-imap', explainer: 'imap',
+        description: 'App-password IMAP and SMTP mail for Gmail, iCloud Mail, Fastmail or any host: TLS only, a (UIDVALIDITY, last UID) cursor per folder, idempotent drafts, sending and search.' },
+      { name: 'opensecond-connector-google-drive', explainer: 'google-drive',
+        description: 'Google Drive v3 Changes API connector: start-token snapshot then backfill, one event per file revision, folder scopes, expired-token recovery, and file actions over OAuth.' },
       { name: 'opensecond-connector-google-calendar',
         description: 'Google Calendar v3 connector: syncToken incremental pulls, 410 Gone resync recovery, and event mutations.' },
       { name: 'opensecond-connector-outlook',
@@ -129,7 +133,7 @@ export const PILLARS: Record<PillarId, Pillar> = {
       },
     ],
     reading: [
-      'Start with the architecture explainer and hover any dotted term for a plain-language card.',
+      'Start with the architecture explainer, then the IMAP and Google Drive explainers, and hover any dotted term for a plain-language card.',
       'Read `crates/<name>/docs/CONCEPTS.md` and `ADR-*.md` for first-principles trade-offs and failure boundaries.',
       'Follow the numbered tour inside `crates/<name>/src/lib.rs` from primitives up to the runtime and stores.',
       'Run `cargo run -p opensecond-connector-runtime --example walkthrough` and trace every lease, crash recovery and health transition on stdout.',

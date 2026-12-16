@@ -1,0 +1,16 @@
+title: Revision-keyed identity
+pillars:
+  - connectors
+short_intuition: Name an event after the thing and its version together, so every edit is new but a replay of the same edit is a duplicate.
+real_life_example: "A Drive file `doc-new` is backfilled at version 7 (`doc-new:v7`), then edited (`doc-new:v8`). A crash replays the page holding version 8; the second `doc-new:v8` is dropped. When the file is trashed the id gains a suffix, `doc-old:v4:trashed`, so the trash is never mistaken for the last edit."
+full_explanation: |-
+  A connector's runtime deduplicates by `external_id`. For a mutable object, the choice of that id decides what "the same event" means. The object id alone is too coarse: after the first event, every later change would be dropped. A random or time-of-ingest id is too fine: a replayed page would deliver the same change twice.
+
+  `opensecond-connector-google-drive` uses `fileId:v<version>`, falling back to the file's `modifiedTime` when no version is reported, because Drive's `version` only increases when the file changes. A trashed file gets `:trashed` appended, and a permanently removed one becomes a tombstone, `fileId:removed:<time>`. The `thread_key` stays the bare file id, so all revisions of one file share a thread downstream.
+related:
+  - external-identity
+  - tombstone-event
+  - start-page-token
+  - at-least-once-vs-effectively-once
+modules:
+  - connectors/google-drive

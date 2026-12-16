@@ -1,0 +1,519 @@
+---
+title: "Provision, or leave nothing behind: a self-host server with rollback"
+crateName: "opensecond-provisioner"
+description: "How a server of your own gets built in your own DigitalOcean or Hetzner account, locked down from first boot, and either reported healthy or destroyed: allow-listed inputs, deterministic cloud-init, a stage machine that streams every step, and a rollback that names any server still billing."
+date: 2026-12-16
+status: "live"
+repoPath: "crates/opensecond-provisioner"
+---
+
+import Term from '../../../components/Term.astro';
+
+You want an OpenSecond server of your own, in a cloud account you pay for. The usual path is a tutorial: create a droplet, log in as root, paste twenty commands, forget the firewall, and find out a month later that the half-built machine from your first attempt has been billing you since.
+
+`opensecond-provisioner` replaces that path with one call. It checks what you asked for, writes the whole first-boot setup as one document, asks DigitalOcean or Hetzner for a machine, and watches it come up. It ends one of two ways: a healthy server, or a failure that says which stage broke and what happened to the machine, which by default means it was destroyed. It never ends with a server running somewhere that nobody knows about. Hover over a dotted word, or tap it, for a short explanation.
+
+## A real case first
+
+<div class="example-box">
+
+**Input.** A `ProvisionSpec` for a 2 vCPU droplet in San Francisco, with one SSH key, an encrypted data volume, backups, and a pinned release:
+
+```rust title="ProvisionSpec"
+ProvisionSpec {
+    provider: ProviderKind::DigitalOcean,
+    region: "sfo3".to_owned(),
+    size: "s-2vcpu-4gb".to_owned(),
+    hostname: "opensecond.example.com".to_owned(),
+    ssh_public_keys: vec!["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKks… ops@example.com".to_owned()],
+    join_primary_code: None,
+    enable_encrypted_data_volume: true,
+    enable_backups: true,
+    opensecond_version: Some("0.1.0-alpha.19".to_owned()),
+}
+```
+
+**What happens.** `render_cloud_init` turns the spec into 15,211 bytes of <Term id="cloud-init">cloud-init</Term> user data. Then `ProvisionOrchestrator::provision` walks the stages and calls back on every one. In the walkthrough, against a fake provider and a scripted health probe, a healthy run looks like this:
+
+```text title="A healthy run: every progress event"
+#0   t=   0.0s validating         entered
+#1   t=   0.0s creating_server    entered
+#2   t=   0.0s waiting_for_ip     entered
+#3   t=   0.0s bootstrapping      entered
+#4   t=   0.0s bootstrapping      poll 1: unreachable
+#5   t=   5.0s waiting_for_health entered
+#6   t=   5.0s ready              entered
+ready: server 1001 at 203.0.113.10
+```
+
+Now the same spec, but the server never turns healthy: it starts, and stays "starting".
+
+```text title="The server never turns healthy"
+#67  t= 300.0s failed             failed in waiting_for_health; server 1001 was destroyed
+error: provisioning failed in waiting_for_health: waiting_for_health timed out after 300 s
+       (last seen: starting); server 1001 was destroyed
+```
+
+**Output.** In the first run, a `ProvisionedServer` with its id and address, and no destroy call. In the second, a `ProvisionFailure` naming the stage, the cause and `RollbackOutcome::Destroyed { server_id: "1001" }`. Five minutes of waiting, then the machine is gone and the bill stops.
+
+</div>
+
+<details>
+<summary>Run it yourself</summary>
+
+The walkthrough prints the install command, the cloud-init document, a DigitalOcean price list read through a mock transport, and three full runs: healthy, rolled back, and a rollback whose destroy call keeps failing. Nothing in it touches a network:
+
+```sh
+cargo run -p opensecond-provisioner --example walkthrough
+```
+
+</details>
+
+## The crate in one picture
+
+<div class="diagram">
+
+```mermaid
+flowchart TB
+    spec["ProvisionSpec: what you asked for"]
+    val["validate: allow-lists"]
+    ci["render_cloud_init: one document"]
+    gl["render_generic_linux_command: one line"]
+    orch["ProvisionOrchestrator"]
+    prov["CloudProvider: DigitalOcean or Hetzner"]
+    http["HttpTransport: yours"]
+    probe["HealthProbe: yours"]
+    clock["Clock: yours"]
+    out["ProvisionedServer or ProvisionFailure"]
+    spec --> val
+    val --> ci
+    val --> gl
+    ci --> orch
+    orch --> prov
+    prov --> http
+    probe --> orch
+    clock --> orch
+    orch --> out
+```
+
+</div>
+
+The crate does no I/O of its own: no sockets, no clock reads, no files, no processes, and no async runtime. It is <Term id="sans-io-crypto">sans-I/O</Term> in the same sense as the other runtime crates. You hand it an `HttpTransport` for the provider's API, a `HealthProbe` that asks the new server how it is, and a `Clock` it can read and sleep on. The `fake` module has a deterministic version of each, which is how every number on this page was produced in well under a second.
+
+Six ideas carry it: inputs that are allowed rather than filtered, a first-boot document that is the same every time, one installer for new and existing machines, a stage machine that can only fail through a rollback, a rollback that tells the truth when it can't finish, and provider adapters that read prices without floating point.
+
+## 1. Allow, don't filter
+
+Every value in the spec ends up inside a YAML document that a root shell acts on. A hostname of
+
+```text
+box
+runcmd: [rm, -rf, /]
+```
+
+would add a command if it reached the document unchecked. The usual reflex is a deny-list: strip newlines, escape quotes. Deny-lists fail open; they list the dangers someone thought of. `ProvisionSpec::validate` uses <Term id="allow-list-validation">allow-lists</Term> instead: each field names the few characters it may hold, and anything else is refused, with the byte position, before a single line is rendered.
+
+| Field | Allowed | Length |
+| --- | --- | --- |
+| `region`, `size` | `[a-z0-9-]` | 1 to 64 |
+| `hostname` | `[a-z0-9.-]`, labels of 1 to 63, no label starting or ending with `-`, not all digits and dots | 1 to 253 |
+| `join_primary_code` | `[A-Za-z0-9_-]` | 8 to 256 |
+| `opensecond_version` | `[0-9A-Za-z.+-]`, starting with a digit (one leading `v` is allowed) | 1 to 64 |
+| `ssh_public_keys` | 1 to 16 single-line keys of a known type, no duplicates | up to 4,096 each |
+
+None of these alphabets holds a quote, a `$`, a backslash, a backtick, a space or a line break, so no accepted value can carry shell or YAML syntax. The renderer then quotes every value anyway: hostnames and keys as double-quoted YAML scalars with `"`, `\` and control characters escaped, versions and join codes as single-quoted shell words. An injection would have to get past both.
+
+The property test `accepted_values_never_carry_shell_or_yaml_syntax` feeds arbitrary strings into the hostname, the join code, the version and the region at once. Whenever rendering succeeds, none of the four holds a dangerous character, and the generic command holds exactly 8 single quotes: the 2 that `--proto` needs and 2 each around the URL, the version and the code.
+
+### An SSH key is checked inside, too
+
+A key line is `type base64 [comment]`. Two checks make it a key and not just a line that looks like one. The first word must be one of 7 known types (`ssh-ed25519`, `ecdsa-sha2-nistp256`, `ssh-rsa` and four more), which also rules out `authorized_keys` options such as `command="…"` in front. And the base64 blob must start with that same type name, the way OpenSSH encodes keys.
+
+<details>
+<summary>Worked example: decoding the first bytes of an ed25519 key</summary>
+
+The key in the case starts `AAAAC3NzaC1lZDI1NTE5`. Decoded, those 20 characters are 15 bytes:
+
+```text
+00 00 00 0b  73 73 68 2d 65 64 32 35 35 31 39
+```
+
+The first 4 bytes are a big-endian length, `0x0b` = 11. The next 11 bytes are ASCII: `ssh-ed25519`. That matches the first word of the line, so the key passes. A line that says `ssh-rsa` in front of an ed25519 blob fails with "key data does not match its key type", and so does a blob that is valid base64 but encodes something else.
+
+<details>
+<summary>Try it: why compare keys by their blob, not by the whole line?</summary>
+
+Two lines can hold the same key with different comments, `ops@example.com` and `laptop`. As lines they differ; as keys they are one. `validate` puts each decoded blob in a set and refuses the spec at the first repeat, with `DuplicateSshKey { index }`.
+
+</details>
+
+</details>
+
+One more rule follows from the hardening below: at least one key is required. Password login is turned off on first boot, so a server with no key would be a server nobody can reach.
+
+## 2. One document, the same every time
+
+`render_cloud_init` is a pure function: no timestamps, no random values, no reading the environment. The same spec gives the same bytes, so a golden test pins the entire output, and a changed byte in a pull request shows up as a diff of the first-boot setup.
+
+This is everything in the walkthrough's document except the bodies of the files it writes:
+
+```yaml title="render_cloud_init(&spec): the structure"
+#cloud-config
+# Rendered by opensecond-provisioner. Keys only, firewall on, security upgrades on.
+hostname: "opensecond"
+fqdn: "opensecond.example.com"
+preserve_hostname: false
+ssh_pwauth: false
+disable_root: false
+ssh_authorized_keys:
+  - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKks… ops@example.com"
+package_update: true
+package_upgrade: true
+packages: ["ca-certificates", "caddy", "cryptsetup", "curl", "ufw", "unattended-upgrades"]
+write_files:
+  - /etc/ssh/sshd_config.d/00-opensecond-hardening.conf   0644
+  - /etc/apt/apt.conf.d/20auto-upgrades                    0644
+  - /usr/local/lib/opensecond/install-server.sh            0755
+  - /usr/local/lib/opensecond/setup-data-volume.sh         0700
+  - /usr/local/lib/opensecond/bootstrap.sh                 0700
+  - /etc/opensecond/bootstrap.env                          0600
+  - /etc/opensecond/Caddyfile                              0644
+  - /etc/systemd/system/opensecond-server.service.d/10-public-url.conf  0644
+runcmd:
+  - ["ufw", "default", "deny", "incoming"]
+  - ["ufw", "default", "allow", "outgoing"]
+  - ["ufw", "allow", "22/tcp"]
+  - ["ufw", "allow", "80/tcp"]
+  - ["ufw", "allow", "443/tcp"]
+  - ["ufw", "--force", "enable"]
+  - ["sh", "-c", "systemctl restart ssh || systemctl restart sshd"]
+  - ["passwd", "--lock", "root"]
+  - ["install", "-m", "0644", "/etc/opensecond/Caddyfile", "/etc/caddy/Caddyfile"]
+  - ["systemctl", "reload-or-restart", "caddy"]
+  - ["/usr/local/lib/opensecond/bootstrap.sh"]
+```
+
+(The real document lists `packages` one per line, and each file with its owner and full content.)
+
+Read it as a list of promises:
+
+| Promise | How |
+| --- | --- |
+| keys only | `ssh_pwauth: false`; the drop-in sets `PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitEmptyPasswords no`, `PermitRootLogin prohibit-password`; `passwd --lock root` |
+| three open ports | a <Term id="default-deny-firewall">default-deny firewall</Term>: deny all incoming, then allow TCP 22, 80 and 443 |
+| patched | `package_upgrade: true`, and `unattended-upgrades` on a daily timer |
+| TLS in front | for a full domain name, Caddy on 443 proxies to `127.0.0.1:18990` and gets its own certificate once DNS points at the server |
+| data at rest | with `enable_encrypted_data_volume`, `/var/lib/opensecond` lives in a LUKS2 container |
+| the server itself | `bootstrap.sh` runs the installer, which sets up `opensecond-server` as a systemd service |
+
+Three details keep user values away from anything that parses them. The three scripts are fixed text compiled into the crate; no value is ever spliced into a script body. Each `runcmd` entry is in exec form, an argument list that no shell parses (the one `sh -c` holds a fixed string). And the version and join code reach the host only in `/etc/opensecond/bootstrap.env`, a root-only file that `bootstrap.sh` reads once and deletes, whether the install succeeded or not.
+
+<details>
+<summary>Worked example: the firewall, counted</summary>
+
+A fresh server listens on whatever its image starts. After `ufw default deny incoming`, the number of TCP ports reachable from outside is the number explicitly allowed:
+
+$$
+|\text{open}| = |\{22, 80, 443\}| = 3 \text{ of } 65{,}535.
+$$
+
+22 is SSH. 443 is Caddy with TLS. 80 is there for two reasons only: the ACME HTTP challenge that gets the certificate, and a redirect to 443. The OpenSecond server's own port, 18990, listens on `127.0.0.1` and is not reachable from outside at all.
+
+<details>
+<summary>Try it: the hostname is `opensecond-nyc`, one label. What changes?</summary>
+
+There is no domain name to get a certificate for, so the document leaves out Caddy, its Caddyfile, and the public-URL setting. The ports stay the same. You reach the server through an SSH tunnel: `ssh -L 18990:127.0.0.1:18990 root@<address>`.
+
+</details>
+
+</details>
+
+The rendered document must also fit: `MAX_USER_DATA_BYTES` is 32 KiB, the smallest limit of the supported providers (Hetzner's). The case uses 15,211 bytes, under half. A spec that would render larger is refused with `UserDataTooLarge` before any API call.
+
+## 3. A machine you already have
+
+`ProviderKind` has a third value, `GenericLinux`: a Linux or macOS machine you already run, a home server or a VPS from any host. There is no API to drive, so the crate renders one command instead:
+
+```sh title="render_generic_linux_command, pinned to a release"
+curl -fsSL --proto '=https' --tlsv1.2 \
+  'https://github.com/opensecond/opensecond/releases/download/v0.1.0-alpha.19/install-server.sh' \
+  | sudo sh -s -- --version '0.1.0-alpha.19'
+```
+
+It runs the same `install-server.sh` that cloud-init runs. Add `join_primary_code` and the command ends with `--join-primary '<code>'`: the new machine joins an existing primary server instead of starting a fresh installation. The orchestrator refuses a `GenericLinux` spec outright, pointing at this function instead.
+
+What the installer does, in order: download `SHA256SUMS` and the build for this machine (`linux-x64`, `linux-arm64` or `macos-universal`) over HTTPS only; compare the build's SHA-256 with the listed one and stop on any difference; unpack into `versions/<version>.new`, then rename it into place and point `current` at it; on Linux, create an `opensecond` system user and a systemd unit; check that the release actually supports `--join-primary` before using a join code, and stop with a clear message if it doesn't; start the service.
+
+<details>
+<summary>Worked example: what the checksum does and doesn't prove</summary>
+
+The installer fetches two files from the same release: the archive and `SHA256SUMS`. If a mirror serves a truncated download, or a proxy corrupts one byte, the archive's digest no longer matches the listed one and the install stops with the two digests side by side. Finding *different* bytes with the same digest would take about $2^{256}$ tries.
+
+But both files come from the same origin. Someone who can replace the archive on that origin can replace `SHA256SUMS` too, and the check passes. So this is **integrity** (the bytes are the bytes the release lists), not **authenticity** (the release is the one its authors built). The crate's README says as much.
+
+<details>
+<summary>Try it: why unpack into `<version>.new` and rename, instead of unpacking in place?</summary>
+
+A rename is one step. If the machine loses power halfway through unpacking, the half-written tree is `<version>.new`, which nothing points at; `current` still names the previous version, which still works. In-place unpacking could leave a directory that holds half of each.
+
+</details>
+
+</details>
+
+## 4. A stage machine that can only fail through a rollback
+
+`ProvisionStage` has 8 values: six on the way up, and two for the way down.
+
+<div class="diagram">
+
+```mermaid
+stateDiagram-v2
+    [*] --> Validating
+    Validating --> CreatingServer
+    CreatingServer --> WaitingForIp
+    WaitingForIp --> Bootstrapping
+    Bootstrapping --> WaitingForHealth
+    WaitingForHealth --> Ready
+    Validating --> Failed: bad spec, no offer
+    CreatingServer --> Failed: create refused
+    WaitingForIp --> RollingBack
+    Bootstrapping --> RollingBack
+    WaitingForHealth --> RollingBack
+    RollingBack --> Failed
+    Ready --> [*]
+    Failed --> [*]
+```
+
+</div>
+
+| Stage | What happens | Waits up to |
+| --- | --- | --- |
+| `Validating` | check the spec, render cloud-init, check the region and size are on sale | the catalog listing |
+| `CreatingServer` | one `create_server` call, tagged `opensecond-provisioner` | one call |
+| `WaitingForIp` | poll `get_server` until it runs and has a public IPv4 address | 5 min |
+| `Bootstrapping` | turn on backups if asked; poll the probe until the server answers | 20 min |
+| `WaitingForHealth` | poll the probe until it says `Healthy` | 5 min |
+| `Ready` | done | |
+
+The table of legal moves is code, `ProvisionStage::can_advance_to`, and every stage change is checked against it. The key fact is `holds_server`: from `WaitingForIp` on, a server exists and is billing. From those three stages there are only two ways forward that aren't success: `RollingBack`, or straight to `Failed` when automatic deletion was turned off. There is no edge from a stage that holds a server to `Failed` that skips a decision about that server.
+
+### The rollback invariant
+
+Write $c$ for "`create_server` returned an id". Then for every run,
+
+$$
+c \implies \text{outcome} \in \{\, \texttt{Ready},\; \texttt{Destroyed},\; \texttt{KeptByRequest},\; \texttt{DestroyFailed} \,\}.
+$$
+
+In words: once a server exists, the run either hands it to you healthy, destroys it, keeps it because you asked, or tells you it couldn't destroy it. This is a <Term id="compensating-rollback">compensating rollback</Term>: the creation can't be undone in a transaction, so the run carries a matching action, destroy, for every way it can fail afterwards. Everything between creation and health lives in one function, `bring_up`, and any error it returns goes to `roll_back`. That covers an address that never comes, a server that stops or starts deleting while booting, a fatal `get_server` error, a backups call that fails, a bootstrap the probe reports as failed, an unhealthy server, and every timeout.
+
+The property test `a_created_server_is_destroyed_on_every_failure` checks this on 256 random runs each time. Each run scripts up to 7 provider answers (booting, running, stopped, a transport error, a `401`), up to 7 probe answers, 1 to 3 destroy answers (`200`, `503`, `403`), backups that fail or not, automatic deletion on or off, and a poll interval from 1 to 119 seconds. For every run it asserts that every stage change was legal, that a success destroyed nothing, and that a failure ended in one of the outcomes above, with the server id the provider gave.
+
+### Polling, and how long it can take
+
+Every wait follows one rule, in `pause`: poll, and if the answer isn't final, sleep one interval, or less if the deadline is closer. A poll always happens *at* the deadline before the stage gives up. With a timeout $T$ and an interval $\Delta$ that divides it, a stage that never succeeds polls at $0, \Delta, 2\Delta, \ldots, T$:
+
+$$
+\text{polls} = \frac{T}{\Delta} + 1.
+$$
+
+<details>
+<summary>Worked example: where event #67 comes from</summary>
+
+In the second run of the case, the probe answers `Starting` forever. `Starting` means "the server answers but isn't healthy", so `Bootstrapping` ends on its first poll without a waiting event, and `WaitingForHealth` takes over with $T = 300$ s and $\Delta = 5$ s:
+
+$$
+\frac{300}{5} + 1 = 61 \text{ polls}.
+$$
+
+The events are 5 stage entries (`validating` to `waiting_for_health`, numbered #0 to #4), 61 waiting events (#5 to #65), `rolling_back` (#66) and `failed` (#67). The last poll is at $t = 300$ s, which is why the failure reads "timed out after 300 s".
+
+<details>
+<summary>Try it: what is the longest a run with the default timeouts can take before it starts rolling back?</summary>
+
+$5 + 20 + 5 = 30$ minutes: the full IP wait, the full bootstrap wait, the full health wait. Turning on backups counts against the bootstrap clock, which starts before it. A rollback adds at most 30 s of retry pauses (next section).
+
+</details>
+
+</details>
+
+Probe errors count as "not yet": a refused connection while the server is still booting is normal. Provider errors are split by `ProviderError::is_transient`: transport failures, `429` and `5xx` are polled through; anything else, such as a `401`, ends the stage at once and rolls back.
+
+### Progress you can stream
+
+Every stage entry, every poll and every failed destroy produces a `ProvisionProgress`, and each one serializes to JSON for a UI:
+
+```json title="One progress event"
+{"sequence":4,"stage":"bootstrapping","elapsed_ms":0,"server_id":"1001","ipv4":"203.0.113.10",
+ "event":{"kind":"waiting","attempt":1,"observed":"unreachable"}}
+```
+
+`server_id` appears from the moment of creation. That matters for the one exit the orchestrator can't guard: if the caller drops the `provision` future halfway, nothing runs afterwards, so there is no rollback. A caller that cancels has the id from the last event and should destroy that server itself.
+
+## 5. A rollback that tells the truth
+
+`roll_back` calls `destroy_server` with the id it got. Both adapters treat a `404` on delete as success, because "already gone" is what a rollback wants. That makes destroy idempotent, and safe to retry.
+
+Transient destroy errors are retried, up to `destroy_attempts` (5 by default), with the pause doubling from `destroy_retry_delay` (2 s). With $n$ attempts and a first delay $d$, the pauses add up to
+
+$$
+\sum_{i=0}^{n-2} d \cdot 2^{i} = d\,(2^{n-1} - 1) = 2\,(2^{4} - 1) = 30 \text{ s}.
+$$
+
+That is what the walkthrough's third run shows, with a provider that answers every delete with `503`:
+
+```text title="Destroy keeps failing"
+#4   t=   0.0s rolling_back       entered
+#5   t=   0.0s rolling_back       destroy attempt 1 failed, retrying: provider API returned HTTP 503 …
+#6   t=   2.0s rolling_back       destroy attempt 2 failed, retrying: …
+#7   t=   6.0s rolling_back       destroy attempt 3 failed, retrying: …
+#8   t=  14.0s rolling_back       destroy attempt 4 failed, retrying: …
+#9   t=  30.0s failed             failed in bootstrapping; destroying server 1001 failed (…);
+                                  it is still billing, delete it by hand
+leaked server: Some("1001"), needs the operator: true
+```
+
+A permanent error, such as a `403`, is not retried. Either way the outcome is `DestroyFailed { server_id, error }`, `leaked_server()` returns the id, and `needs_operator()` is true. The failure doesn't say "something went wrong"; it says which server is still costing money.
+
+The five outcomes, side by side:
+
+| `RollbackOutcome` | When | A server left running? | Operator needed? |
+| --- | --- | --- | --- |
+| `NotNeeded` | failed before any server existed | no | no |
+| `Destroyed` | the rollback worked | no | no |
+| `KeptByRequest` | `auto_delete_on_failure: false`, to debug the box | yes, on purpose | no |
+| `DestroyFailed` | destroy kept failing | yes | yes |
+| `CreateOutcomeUnknown` | the create call's connection dropped | maybe | yes |
+
+<details>
+<summary>Worked example: the create call that may or may not have worked</summary>
+
+The orchestrator sends `POST /v2/droplets`, and the connection drops before a status comes back. Did DigitalOcean create the droplet? It may have. The request may have arrived, been acted on, and only the answer was lost. Without an id there is nothing to destroy.
+
+So the crate doesn't guess. A transport error on create becomes `CreateOutcomeUnknown { name: "opensecond.example.com" }`, and its message says to look for a server with that name and the `opensecond-provisioner` tag. Every server the crate creates carries that tag on DigitalOcean, or the label `managed-by=opensecond-provisioner` on Hetzner, so one filter in either console finds it. An API error with a status, such as a `422`, is different: the provider answered, nothing was created, and the outcome is `NotNeeded`.
+
+<details>
+<summary>Try it: automatic deletion is off and the health check times out. Does the run pass through `RollingBack`?</summary>
+
+No. It goes from `WaitingForHealth` straight to `Failed`, with `KeptByRequest { server_id }`, and makes no destroy call. That edge exists in `can_advance_to` for exactly this case, and the property test checks that a kept server was never destroyed and never rolled back.
+
+</details>
+
+</details>
+
+## 6. Providers, prices, and tokens
+
+`CloudProvider` is five calls: `list_offers`, `create_server`, `get_server`, `destroy_server`, `enable_backups`. Each adapter builds HTTP requests and hands them to your `HttpTransport`.
+
+| | DigitalOcean | Hetzner |
+| --- | --- | --- |
+| API | `/v2` | `/v1` |
+| image | `ubuntu-24-04-x64` | `ubuntu-24.04` |
+| marked with | tag `opensecond-provisioner` | label `managed-by=opensecond-provisioner` |
+| prices | one price per size, in USD | a price per location, net, in EUR |
+| listing pages | 200 per page | 50 per page |
+
+Both read at most 20 pages of any listing, so a misbehaving API can't keep the crate in a loop. Before creating anything, `OfferCatalog::check` confirms the region is available, the size is still sold, and the size is sold *in that region*; a size missing from San Francisco fails in `Validating`, where nothing costs money yet.
+
+### Money without floating point
+
+Hetzner sends prices as decimal strings such as `"4.3500000000"`. The obvious code, parse as a float and multiply by 100, is wrong:
+
+```text
+4.35 × 100 = 434.99999999999994   →  434 cents after truncation
+```
+
+`scaled_decimal` reads the whole and fractional digits as integers and scales them, rounding half up, so `"4.3500000000"` is exactly 435, `"3.7900000000"` is 379, and `"0.005"` is 1. A plan picker that shows a price is showing the price.
+
+### Tokens stay out of logs
+
+`ApiToken` is wiped from memory when dropped, and its `Debug` output is `ApiToken(<redacted>)`. `HttpRequest`'s `Debug` output replaces the `Authorization` header with `<redacted>` and shows only the body's length, because the body carries the cloud-init document and so any join code. This is the walkthrough's first catalog request, as `{:?}` prints it:
+
+```text
+HttpRequest { method: Get, url: "http://127.0.0.1:4010/v2/regions?per_page=200&page=1",
+  headers: [("Authorization", "<redacted>"), ("Accept", "application/json")], body_bytes: None }
+```
+
+That URL is plain HTTP only because it points at a loopback mock. `BaseUrl` accepts `http://` only for `127.0.0.1`, `[::1]` and `localhost`, and refuses URLs with credentials, a query or a fragment, so a token can't be sent in the clear to a real host.
+
+### The encrypted data volume
+
+With `enable_encrypted_data_volume`, `setup-data-volume.sh` creates a <Term id="luks2-container">LUKS2 container</Term> in a file, opened at every boot through `/etc/crypttab` and mounted at `/var/lib/opensecond`. The key is 64 random bytes in `/etc/opensecond/data-volume.key`, mode `0400`. The volume takes 60% of the free space under `/var/lib`, and must come to at least 1,024 MiB.
+
+<details>
+<summary>Worked example: sizing the volume</summary>
+
+The script reads free space in KiB with `df -Pk` and computes `free_kb × 60 / 100 / 1024`, in integer arithmetic. On a disk with 50 GiB free, `free_kb` is 52,428,800:
+
+$$
+52{,}428{,}800 \times 60 / 100 / 1024 = 30{,}720 \text{ MiB} = 30 \text{ GiB}.
+$$
+
+With 1,600 MiB free the result is 960 MiB, below the floor, and the script stops before formatting anything.
+
+<details>
+<summary>Try it: who does this encryption protect against?</summary>
+
+Someone who gets a copy of the volume file on its own: a stray backup of `/var/lib`, a snapshot of one directory. It does not protect against someone with the whole disk, because the key sits on the same disk. The script's own header says so, and suggests keeping the key elsewhere, or switching to a passphrase, when the disk itself is the threat.
+
+</details>
+
+</details>
+
+## Where the guarantees stop holding
+
+- **Cancelling the run.** Dropping the `provision` future skips the rollback. The last progress event has the server id; destroy it yourself.
+- **A create whose answer was lost.** `CreateOutcomeUnknown` names the server and the tag to search for, but the crate can't know whether it exists.
+- **The release's own integrity.** `SHA256SUMS` comes from the same origin as the archive. It catches corruption and mirror mistakes, not a compromised release.
+- **Join codes in user data.** Any process on the server can read the provider's user data from the metadata service, join code included. Use single-use, short-lived codes.
+- **The volume key.** It lives on the root disk. The encryption covers a copy of the volume file, not a copy of the disk.
+- **DigitalOcean's root password email.** A droplet created without a registered key gets a root password by email. It stops working once cloud-init locks the root password and turns off password login, but it is sent.
+- **What "healthy" means.** The run trusts your `HealthProbe`. A probe that only checks that a port answers will call a broken server healthy.
+- **DNS and certificates.** The crate creates no DNS records. Point your domain at the reported address; Caddy gets the certificate once it resolves.
+- **There is a bug.** The crate has unit tests, a golden cloud-init test, orchestrator tests for every failure path, provider tests against a mock transport, the property tests above and a walkthrough. It has had no independent audit.
+
+## Use it
+
+```rust title="Provision, and prove a stuck server is destroyed"
+use opensecond_provisioner::fake::{FakeClock, FakeProvider, ScriptedProbe, block_on};
+use opensecond_provisioner::{
+    ProbeStatus, ProviderKind, ProvisionOrchestrator, ProvisionSpec, ProvisionStage,
+    RollbackOutcome,
+};
+
+let spec = ProvisionSpec {
+    provider: ProviderKind::Hetzner,
+    region: "ash".to_owned(),
+    size: "cpx21".to_owned(),
+    hostname: "opensecond-ash".to_owned(),
+    ssh_public_keys: vec![
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKksNuZqJe6Z/4Yvqo6HmHvmx80Tw+5mHEAKRbDx47Ey ops@example.com".to_owned(),
+    ],
+    join_primary_code: None,
+    enable_encrypted_data_volume: true,
+    enable_backups: false,
+    opensecond_version: None,
+};
+
+// The server boots, but the OpenSecond server never answers.
+let orchestrator = ProvisionOrchestrator::new(
+    FakeProvider::new(ProviderKind::Hetzner),
+    ScriptedProbe::new([Ok(ProbeStatus::Unreachable)]),
+    FakeClock::new(),
+);
+let failure = block_on(orchestrator.provision(&spec, |_| {})).expect_err("bootstrap never finishes");
+
+assert_eq!(failure.stage, ProvisionStage::Bootstrapping);
+assert!(matches!(failure.rollback, RollbackOutcome::Destroyed { .. }));
+assert_eq!(orchestrator.provider().destroy_calls(), vec![FakeProvider::default_id()]);
+```
+
+In production, wrap your HTTP client in an `HttpTransport` and pass it to `DigitalOceanProvider::new(transport, ApiToken::new(token)?)` or `HetznerProvider::new(…)`. `with_base_url` points either one at a mock server or a proxy.
+
+From here:
+
+- [The crate](https://github.com/opensecond/runtime/tree/main/crates/opensecond-provisioner) and its README, with the module map in reading order
+- [The walkthrough](https://github.com/opensecond/runtime/blob/main/crates/opensecond-provisioner/examples/walkthrough.rs): both renderers and three full runs, every event printed
+- [The property tests](https://github.com/opensecond/runtime/blob/main/crates/opensecond-provisioner/tests/properties.rs): no dangerous input survives, and no created server is forgotten
+- [`opensecond-install`](/runtime/install/): what the installed daemon's own host lifecycle looks like once it is running
+- [The glossary](/glossary/)

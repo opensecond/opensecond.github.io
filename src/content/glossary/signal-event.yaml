@@ -21,3 +21,5 @@ modules:
   - connectors/core
   - connectors/sqlite
   - connectors/architecture
+  - connectors/imap
+  - connectors/google-drive

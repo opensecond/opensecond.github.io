@@ -18,3 +18,4 @@ modules:
   - connectors/core
   - connectors/runtime
   - connectors/architecture
+  - connectors/google-drive

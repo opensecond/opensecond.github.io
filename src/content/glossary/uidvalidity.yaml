@@ -1,0 +1,16 @@
+title: UIDVALIDITY epoch
+pillars:
+  - connectors
+short_intuition: An IMAP folder's generation number. A message's UID means something only together with it; when it changes, every stored UID for that folder is void.
+real_life_example: "The connector stored `(uidvalidity 1, last_uid 6)` for `INBOX`. The server restores the folder from a backup and reports `UIDVALIDITY 2`. The stored pair no longer matches, so the connector backfills the newest messages again, and the runtime drops the ones it already had by `Message-ID`."
+full_explanation: |-
+  IMAP gives every message in a folder a UID that only grows, which makes "what is new since UID 6" a single comparison. But a server may rebuild a folder and number its messages from scratch. When it does, it must change the folder's `UIDVALIDITY`. A UID is therefore only meaningful as the pair `(UIDVALIDITY, UID)`.
+
+  `opensecond-connector-imap` stores exactly that pair per folder, `FolderCursor { uidvalidity, last_uid }`. `ImapCursor::resume_point` returns the stored UID only when the epoch matches the folder's current one; otherwise the folder is treated as new and backfilled within its budget. Ignoring the epoch is dangerous in a quiet way: after a rebuild that lowers the UIDs, new mail can receive UIDs at or below the stored one and never be delivered.
+related:
+  - cursor-watermark
+  - cursor-expiration
+  - external-identity
+  - at-least-once-vs-effectively-once
+modules:
+  - connectors/imap

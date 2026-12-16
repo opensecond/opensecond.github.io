@@ -19,3 +19,5 @@ modules:
   - connectors/runtime
   - connectors/sqlite
   - connectors/architecture
+  - connectors/imap
+  - connectors/google-drive

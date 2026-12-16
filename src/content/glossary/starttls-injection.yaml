@@ -1,0 +1,17 @@
+title: STARTTLS command injection
+pillars:
+  - connectors
+short_intuition: Bytes slipped in, in the clear, right before a connection switches to TLS, and later read as if they had arrived encrypted.
+real_life_example: "A network attacker appends `* CAPABILITY IMAP4rev1 AUTH=PLAIN` to the server's `OK Begin TLS` reply. A careless client keeps those bytes in its read buffer across the handshake and later trusts them as the server's own words. The IMAP connector checks its buffer right after the `OK` and drops the connection because it isn't empty."
+full_explanation: |-
+  `STARTTLS` upgrades a plaintext connection to TLS in the middle of a session. Everything before the upgrade can be read and changed by anyone on the path. Two attacks follow.
+
+  **Stripping:** remove `STARTTLS` from the server's list of extensions and hope the client logs in anyway. The defence is to refuse: `opensecond-connector-imap` offers no plaintext mode, and its SMTP client stops if `EHLO` doesn't advertise `STARTTLS`, before any credential is sent.
+
+  **Injection:** append extra lines to the server's go-ahead. A client that reads them after the handshake treats attacker text as authenticated server output. The defence is to require that nothing at all is buffered when the go-ahead arrives; both the IMAP and SMTP clients check this and end the connection otherwise. Only an empty buffer is handed to the TLS handshake.
+related:
+  - app-specific-password
+  - header-injection
+  - replay-resistance
+modules:
+  - connectors/imap

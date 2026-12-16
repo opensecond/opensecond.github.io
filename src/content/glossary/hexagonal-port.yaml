@@ -1,6 +1,7 @@
 title: Hexagonal Port
 pillars:
   - cognition
+  - connectors
 short_intuition: A clean boundary interface letting core logic stay 100% independent of databases, HTTP, or file systems.
 real_life_example: The `RevisionStore` trait lets `opensecond-revision` run its exact belief math in memory for tests or over SQLite in production without changing a line of core logic.
 full_explanation: |-
@@ -20,3 +21,4 @@ modules:
   - cognition/compact
   - cognition/wake
   - cognition/ground
+  - connectors/imap
