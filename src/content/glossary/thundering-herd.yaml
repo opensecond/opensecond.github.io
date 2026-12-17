@@ -13,3 +13,4 @@ related:
   - domain-separation
 modules:
   - runtime/fleet
+  - runtime/compute

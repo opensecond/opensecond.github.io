@@ -1,0 +1,311 @@
+---
+title: "Where every turn runs: Space-scoped compute routing, quota hysteresis and cross-engine handoff"
+crateName: "opensecond-compute"
+description: "How a coordinator assigns every Team Lead and Task Worker to a permitted provider account without leaking across Spaces, thrashing at rolling quota limits, blowing through low headroom on parallel runs, or losing worktree edits on failover."
+date: 2026-12-17
+status: "live"
+repoPath: "crates/opensecond-compute"
+---
+
+import Term from '../../../components/Term.astro';
+
+Three Teams share one OpenSecond deployment. A personal workspace runs `agent:main`. An engineering Space shares `agent:eng-lead` and `agent:release-lead` across a cluster with grants for Claude Team, Gemini ACP, Codex, and a local model server. A client Space hosts `agent:northwind-liaison` with one sandboxed provider instance of its own.
+
+Put model pickers on rooms and everything tangles together. Two Team Leads answering in one channel overwrite each other's model. A client agent added without checking Space ownership can spend the engineering pool's quota. A binary 90% usage cutoff makes accounts ping-pong as a rolling five-hour window ticks down by a tenth of a percent. An `ultra` fan-out launched at 20% remaining headroom runs out mid-task. And when Claude hits a five-hour limit halfway through refactoring a branch, a transcript-only failover drops the work on the floor.
+
+`opensecond-compute` settles all four problems in one zero-I/O decision crate. Channels hold no model binding; persistent Team Leads own their Brain and stateless Task Workers resolve by workload profile through an ordered cross-provider <Term id="compute-policy">compute policy</Term>. Every function takes explicit inputs and a caller-supplied timestamp `now_ms`, reads no clock, opens no socket, and gives the same answer on every machine. Hover over a dotted word, or tap it, for a short explanation.
+
+## A real case first
+
+<div class="example-box">
+
+**Input.** A four-tier `coding-cross-provider` policy (`claude-team` -> `acp` -> `codex-pro` -> `local-coder`), explicit <Term id="relationship-based-access-control">ReBAC</Term> compute grants bound only to Space `2` (`space:engineering`), `HysteresisConfig::default()`, and `SwarmCaps::default()` (`max_parallel = 4`, `max_run_tokens = 3_000_000`):
+
+```rust title="From the walkthrough"
+let decision = select_compute(&ComputeRequest {
+    space_id: 2,
+    actor: ActorKind::TaskWorker { profile: WorkerProfile::Coding, task_id: 412 },
+    policy,         // claude-team (0) -> acp (1) -> codex-pro (2) -> local-coder (3)
+    grants,         // all 4 granted to space 2 only
+    snapshots,      // live 5h/7d usage and health state
+    swarm_demand: Some(SwarmDemand {
+        decomposable: true,
+        ultra_requested: true,
+        estimated_parts: 3,
+        estimated_tokens: 900_000,
+        requires_heterogeneous_profiles: false,
+    }),
+    ..defaults
+})?;
+```
+
+**What happens.** First, Space `3` (`space:client-northwind`), which holds zero grants, asks to route `northwind-liaison`. Next, `claude-team` walks across the five-hour deadband (`85%` enter, `70%` exit) and three consecutive hits (`15m -> 30m -> 60m`) into a five-minute `Recovering` probe. Then Space `2` routes task `412` on a healthy pool, fails over to `acp` when `claude-team` hits a five-hour cooldown, and packages worktree `/var/work/task-412` plus the task plan checklist into a `[Handoff]` user turn:
+
+```text title="Walkthrough output"
+-- 1. Space isolation (fail-closed) --
+space 3 (no grants) -> no permitted compute targets in space 3
+
+-- 2. Quota hysteresis deadband & cooldown progression --
+5h=84.0% from Healthy  -> Healthy
+5h=85.0% (enter)       -> Draining { entered_at_ms: 200000 }
+5h=76.0% (in deadband) -> Draining { entered_at_ms: 200000 }
+5h=70.0% (exit)        -> Healthy
+hit #1 until_ms=1900000 (15m)
+hit #2 until_ms=2800000 (30m)
+hit #3 until_ms=4600000 (60m)
+at 1_900_000ms         -> Recovering { until_ms: 2200000 }
+at 2_200_000ms (+5m)   -> Healthy
+
+-- 3. Routing + quota-aware swarm gating --
+healthy pool -> selected=claude-team (Claude), score=240.00,
+                swarm=NativeSwarm { max_parallel: 3, token_budget: 750000, allow_subagent_model_downgrade: false }
+failover     -> selected=acp (Acp), cross_engine=true,
+                swarm=MacroDag { max_parallel_lanes: 3, per_lane_token_budget: 400000, allow_cross_provider_lanes: true }
+
+-- 4. Lossless cross-engine handoff --
+handoff claude-team -> acp fence=7 chars=747
+```
+
+**Output.** Space `3` fails closed before any provider is scored. Inside Space `2`, healthy routing awards `NativeSwarm` with a headroom-scaled budget of `750,000` tokens. After cooldown, `acp` takes over across engines with a 3-lane `MacroDag`, fence token `7`, preserved git branch `task/412-compute-cutover`, and `[REDACTED]` replacing every credential in the handoff notes.
+
+</div>
+
+<details>
+<summary>Run it yourself</summary>
+
+The walkthrough executes every step deterministically in memory and prints the full `[Handoff]` user-turn envelope:
+
+```sh
+cargo run -p opensecond-compute --example walkthrough
+```
+
+</details>
+
+Here is what the crate returns in other edge cases:
+
+| Someone asks for… | The crate returns | Why |
+| --- | --- | --- |
+| a Space holding zero matching `SpaceComputeGrant` entries | `Err(NoPermittedTargetsInSpace { space_id })` | Space filtering fails closed; foreign grants are invisible |
+| a turn when every permitted target is cooling down or at `>= 95%` | `Err(AllPermittedTargetsExhausted { earliest_recovery_ms })` | Surfaces the earliest known reset or cooldown expiry |
+| a `TaskWorker` run when tier 0 has `supports_guarded_gate = false` | skips tier 0, selects next guarded tier | Task Workers never bypass guarded worker gates |
+| failover when `allow_cross_provider_handoff = false` | skips tiers in other `continuation_family` drivers | prevents unrequested cross-engine switches |
+| `drain_exit_5h_pct >= drain_enter_5h_pct` | `Err(InvalidPolicy { .. })` | a deadband of zero or negative width would chatter |
+| `HandoffContext` with huge diff stats and 40 notes | truncated envelope (`<= max_chars`) keeping newest notes | preserves active plan steps and latest context within `12,000` chars |
+
+## The crate in one picture
+
+<div class="diagram">
+
+```mermaid
+flowchart TB
+    req["ComputeRequest: space, actor, policy, grants, snapshots, now_ms"]
+    rebac["Fail-closed Space filter: SpaceComputeGrant match"]
+    hyst["Hysteresis: Healthy, Draining, CoolingDown, Recovering, Unavailable"]
+    score["Score & tie-break: priority, headroom, sticky cache, concurrency, cost"]
+    swarm["decide_swarm_mode: Single, NativeSwarm, or MacroDag"]
+    dec["ComputeDecision -> ComputeDirective"]
+    ho["build_handoff_directive: scrub_secrets + worktree + plan checklist"]
+    req --> rebac
+    rebac --> hyst
+    hyst --> score
+    score --> swarm
+    swarm --> dec
+    dec -->|"cross continuation_family"| ho
+```
+
+</div>
+
+The crate is <Term id="sans-io-crypto">sans-I/O</Term> throughout: the server coordinator hydrates Space grants from `opensecond-rebac`, maintains per-account usage snapshots, advances fencing tokens via `opensecond-durable`, and dispatches exact `ComputeDirective` messages to thin runners that obey `strict_directive: true` without picking fallback accounts on their own.
+
+Five ideas carry the design: unified consumers under Space grants, five-state quota hysteresis, deterministic sticky scoring, quota-aware swarm gating, and lossless cross-engine handoff.
+
+## 1. Unified consumers and fail-closed Space grants
+
+All compute requests enter through `ActorKind`: either a persistent Space-scoped `TeamLead { agent_id }` (tagged with `PrincipalKind::InternalSpecialist` or `ExternalPrincipal`) or a stateless `TaskWorker { profile, task_id }` across four workload profiles (`Coding`, `Analysis`, `Research`, `Ops`). Channels hold no model binding at all.
+
+Before any ranking begins, `select_compute` intersects `policy.tiers` against `req.grants` where `grant.space_id == req.space_id`:
+
+$$\mathrm{Eligible}(\pi, G, s) = \{ t \in \pi.\mathrm{tiers} \mid (s, t.\mathrm{device}, t.\mathrm{instance\_id}) \in G \}$$
+
+If $\mathrm{Eligible}$ is empty, routing stops immediately with `NoPermittedTargetsInSpace { space_id }`. There are no wildcards and no global fallback provider: if `space:client-northwind` only has a grant for `local-coder`, higher-priority engineering tiers are stripped out before scoring ever sees them. For `ActorKind::TaskWorker`, any tier with `supports_guarded_gate == false` is also discarded so worker guard rails apply identically across Claude, ACP, Codex, and local runners.
+
+## 2. Five-state quota hysteresis
+
+Binary cutoffs chatter. A single rolling threshold at $90\%$ admits a session at $89.9\%$, rejects the next turn at $90.1\%$, and flips back five seconds later when an old request rolls off the 5-hour window—churning <Term id="quota-hysteresis">quota hysteresis</Term> and invalidating prompt caches on every hop.
+
+`advance_health_state` separates entry from exit with two <Term id="schmitt-trigger-hysteresis">Schmitt-trigger deadbands</Term> (`85% -> 70%` on 5-hour usage and `90% -> 80%` on 7-day usage) and adds explicit cooldown and warmup probe states:
+
+```text
+Healthy ──(5h >= 85% or 7d >= 90%)──> Draining ──(5h <= 70% and 7d <= 80%)──> Healthy
+   │                                     │
+   └───────────(QuotaHit)────────────────┴──(QuotaHit)──> CoolingDown
+                                                              │
+                         (exit band met)                      │ (now_ms >= until_ms)
+              Healthy <────────────────── Recovering <────────┘
+              Draining <──(probe finishes above exit band)
+```
+
+Three details keep transitions predictable under noisy telemetry and outages:
+
+- **Deterministic window resets and fail-closed telemetry.** Whenever `resets_5h_ms <= now_ms` (or `resets_7d_ms <= now_ms`), `effective_used_pct` resets that window to $0\%$ utilization ($100\%$ headroom) at once. Any non-finite reading (`NaN` or infinity) fails closed to $100\%$ utilization.
+- **Exponential backoff with provider hints.** On a `QuotaHit`, if the driver returns an explicit future `reset_at_ms` or `retry_after_ms`, cooldown ends there; otherwise cooldown doubles from `base_cooldown_ms = 15 min` up to `max_cooldown_ms` (`60 min` by default):
+
+  $$\Delta_k = \min\bigl(900{,}000 \cdot 2^{k-1},\; \mathrm{max\_cooldown\_ms}\bigr)$$
+
+- **Anti-herd warmup probing.** When `CoolingDown` expires, the target enters `Recovering` for `300,000` ms (5 minutes). Only `max_probe_concurrency = 1` non-current session may probe a recovering target, stopping queued workers from triggering a <Term id="thundering-herd">thundering herd</Term> the instant an account resets.
+
+The property test `law_2_hysteresis_deadband_stability` checks random readings strictly inside $(70\%, 85\%)$ and $(80\%, 90\%)$: neither `Healthy` nor `Draining` ever flips state inside the gap.
+
+## 3. Deterministic sticky scoring
+
+For every Space-permitted candidate below the $95\%$ `hard_stop_pct`, `select_compute` splits `Healthy` and `Recovering` targets (plus an active session's own `Draining` target while $<95\%$) into primary candidates, reserving non-sticky `Draining` targets strictly as last-resort fallbacks:
+
+$$\mathrm{score}(t) = (200 - 65p) + w_{\mathrm{state}}(h) + 0.40 \min(H_{5\mathrm{h}}, H_{7\mathrm{d}}) + w_{\mathrm{reset}} + w_{\mathrm{sticky}} - 4a - w_{\mathrm{cost}}$$
+
+Each term has one job:
+
+- **Tier weight $(200 - 65p)$**: preserves policy priority $p \in \{0, 1, 2, \dots\}$ across healthy tiers without letting a slightly fuller primary tier drop immediately to a cold cross-provider fallback, while still letting heavy concurrency ($-4a$) or cost preference overflow when needed.
+- **State weight $w_{\mathrm{state}}$**: awards $+10$ to `Healthy`, $-10$ to `Recovering`, and $-25$ to `Draining`.
+- **Headroom & reset proximity**: $0.40 \min(H_{5\mathrm{h}}, H_{7\mathrm{d}})$ rewards spare margin, and $w_{\mathrm{reset}} \in [0, 8]$ gently favors an account whose 5-hour window resets within the next hour while headroom remains positive.
+- **Sticky cache bonus $w_{\mathrm{sticky}} = +12$**: keeps an in-flight session pinned to `current_target` while `Healthy` or `Draining (< 95%)`, preserving its static prompt-prefix cache and avoiding mid-turn cold starts.
+- **Deterministic tie-break**: equal scores break lexicographically by `(priority ASC, device ASC, instance_id ASC)`. Permuting `grants`, `snapshots`, or `tiers` never alters the outcome (`law_3_permutation_invariance_and_determinism`).
+
+<details>
+<summary>Worked example: how the walkthrough scored claude-team at 240.00</summary>
+
+In Act 3 of the walkthrough (`Case A`), `claude-team` is at priority $p = 0$, `Healthy`, with $25\%$ 5-hour used ($H_{5\mathrm{h}} = 75\%$) and $20\%$ 7-day used ($H_{7\mathrm{d}} = 80\%$), `active_sessions = 0`, `IncludedQuota`, and `current_target = None`:
+
+$$200 - 65(0) + 10 + 0.40 \cdot \min(75, 80) + 0 + 0 - 0 - 0 = 200 + 10 + 30 = 240.00$$
+
+Meanwhile `acp` ($p = 1$, $10\%$ used, $H = 90\%$) scores $200 - 65 + 10 + 36 = 181.00$, so `claude-team` wins cleanly.
+
+</details>
+
+## 4. Quota-aware swarm gating
+
+Parallel fan-out is no longer a binary `ultra` toggle. <Term id="swarm-gating">Swarm gating</Term> via `decide_swarm_mode` evaluates `SwarmDemand`, live `PoolHeadroomSummary`, and `SwarmCaps` to pick one of three topologies:
+
+1. **`Single`**: chosen whenever the task is not decomposable (`estimated_parts <= 1`), concurrency slots $< 2$, or primary 5-hour headroom $< 15\%$ with $\le 1$ healthy target.
+2. **`NativeSwarm`**: chosen when primary supports native subagent swarming, $H_{5\mathrm{h}} \ge 35\%$, $H_{7\mathrm{d}} \ge 25\%$, and homogeneous profiles suffice. Token budget scales continuously with headroom:
+   $$\alpha = 0.5 + 0.5 \cdot \mathrm{clamp}\!\left(\frac{\min(H_{5\mathrm{h}}, H_{7\mathrm{d}}) - 25}{75},\, 0,\, 1\right)$$
+   Subagent model downgrade activates automatically whenever $H_{5\mathrm{h}} < 60\%$.
+3. **`MacroDag`**: chosen when `estimated_parts >= 3`, `healthy_targets >= 2`, aggregate pool 5-hour headroom $\ge 60\%$, and either heterogeneous profiles are needed or primary lacks native swarm / drops below $35\%$ 5-hour headroom.
+
+<details>
+<summary>Worked example: scaling NativeSwarm budget in the walkthrough</summary>
+
+For `claude-team` in Act 3 (`H_5h = 75%`, `H_7d = 80%`, `estimated_tokens = 900,000`):
+
+$$\min(75, 80) = 75 \implies \alpha = 0.5 + 0.5 \cdot \frac{75 - 25}{75} = 0.8333\dots \implies \mathrm{token\_budget} = \mathrm{round}(900{,}000 \times \tfrac{5}{6}) = 750{,}000$$
+
+Because $H_{5\mathrm{h}} = 75\% \ge 60\%$, `allow_subagent_model_downgrade` stays `false`, and because `750,000 <= 1,500,000` and `3 <= 12`, `requires_owner_approval` is `false`. Exceeding `ask_owner_token_threshold` (`1,500,000`) or `ask_owner_agent_threshold` (`12`) holds execution behind owner confirmation.
+
+</details>
+
+## 5. Lossless cross-engine handoff
+
+Same-family switches (`claude` -> `claude`) can relink transcripts or share state stores directly. When failover crosses incompatible drivers (`same_family_as_current == false`, `requires_cross_engine_handoff == true`), <Term id="cross-engine-handoff">cross-engine handoff</Term> via `build_handoff_directive` builds a self-contained continuation payload for the replacement engine's **first user turn**—never touching the system prompt so static prefixes remain cacheable:
+
+- **Exact worktree continuity**: forwards `worktree_path`, `branch`, `base_sha`, `head_sha`, `staged_files`, `untracked_files`, and `unstaged_diff_stat` so zero edits are lost or re-applied.
+- **Authoritative plan state**: formats `PlanStepSnapshot` markers (`[x]` done, `[>]` doing, `[!]` blocked, `[-]` skipped, `[ ]` todo) so the replacement model picks up at the active step.
+- **Single-writer fencing**: carries the bumped <Term id="fencing-token">fencing token</Term> (`fence_token: 7`), invalidating stale worker tool calls if a paused process wakes up late.
+- **Credential scrubbing and hard length caps**: `scrub_secrets` masks PEM private keys, `Bearer`/`Basic` auth tokens, and API key prefixes (like <Term id="secret-redaction">secret redaction</Term>), and deterministic trimming keeps `user_turn_envelope` within `MAX_HANDOFF_CHARS` (`12,000`) by condensing large diffs and oldest notes first while retaining newest notes.
+
+## Where the guarantees stop holding
+
+- **Caller-supplied grants and telemetry.** `select_compute` trusts the `SpaceComputeGrant` list and `TargetUsageSnapshot` readings handed to it. Passing stale usage snapshots or over-broad grants routes according to those inputs.
+- **Pre-masked unstructured secrets.** `scrub_secrets` catches PEM private key blocks, `Bearer`/`Basic` headers, and structured API key prefixes across diff stats, titles, and notes; arbitrary plaintext passwords without recognizable prefixes require host-side key masking before building `HandoffContext`.
+- **Single-instance saturation beyond policy.** When every permitted target in a Space hits cooldown or `>= 95%` simultaneously, `select_compute` refuses rather than inventing ungranted fallback targets, returning `earliest_recovery_ms` so the coordinator can park the task cleanly.
+- **No independent audit.** The crate carries scenario tests, five `proptest` invariant suites, doctests, and a runnable walkthrough, and has had no independent audit.
+
+## Use it
+
+```rust title="Route across providers and emit a strict runner directive"
+use std::collections::BTreeMap;
+use opensecond_compute::{
+    AccountHealthState, ActorKind, ComputeDirective, ComputePolicy, ComputeRequest,
+    ComputeTarget, CostClass, DriverKind, HysteresisConfig, PolicyTier, SpaceComputeGrant,
+    SwarmCaps, TargetUsageSnapshot, WorkerProfile, select_compute,
+};
+
+let claude = ComputeTarget {
+    device: "workstation".to_owned(),
+    instance_id: "claude-team".to_owned(),
+    driver: DriverKind::Claude,
+    continuation_family: "claude".to_owned(),
+    model: "claude-opus-4-6".to_owned(),
+    options: BTreeMap::new(),
+    cost_class: CostClass::IncludedQuota,
+    supports_native_swarm: true,
+    supports_guarded_gate: true,
+};
+let acp = ComputeTarget {
+    device: "workstation".to_owned(),
+    instance_id: "acp".to_owned(),
+    driver: DriverKind::Acp,
+    continuation_family: "acp-gemini".to_owned(),
+    model: "gemini-pro".to_owned(),
+    options: BTreeMap::new(),
+    cost_class: CostClass::IncludedQuota,
+    supports_native_swarm: false,
+    supports_guarded_gate: true,
+};
+
+let decision = select_compute(&ComputeRequest {
+    space_id: 2,
+    actor: ActorKind::TaskWorker { profile: WorkerProfile::Coding, task_id: 412 },
+    policy: ComputePolicy {
+        id: "coding-cross-provider".to_owned(),
+        label: "Coding cross-provider".to_owned(),
+        tiers: vec![
+            PolicyTier { priority: 0, target: claude, opt_in_only: false },
+            PolicyTier { priority: 1, target: acp, opt_in_only: false },
+        ],
+        max_cooldown_ms: 3_600_000,
+        allow_cross_provider_handoff: true,
+    },
+    grants: vec![
+        SpaceComputeGrant { space_id: 2, device: "workstation".into(), instance_id: "claude-team".into() },
+        SpaceComputeGrant { space_id: 2, device: "workstation".into(), instance_id: "acp".into() },
+    ],
+    snapshots: vec![TargetUsageSnapshot {
+        device: "workstation".to_owned(),
+        instance_id: "claude-team".to_owned(),
+        used_5h_pct: Some(25.0),
+        used_7d_pct: Some(20.0),
+        resets_5h_ms: None,
+        resets_7d_ms: None,
+        active_sessions: 0,
+        health: AccountHealthState::Healthy,
+    }],
+    current_target: None,
+    exclude_targets: vec![],
+    prefer_low_cost: false,
+    swarm_demand: None,
+    swarm_caps: SwarmCaps::default(),
+    hysteresis: HysteresisConfig::default(),
+    now_ms: 1_000_000,
+})?;
+
+let directive = ComputeDirective::from_decision(
+    "dir-01j9k8",
+    2,
+    ActorKind::TaskWorker { profile: WorkerProfile::Coding, task_id: 412 },
+    &decision,
+    Some(7),
+    400_000,
+    true,
+);
+assert_eq!(directive.target.instance_id, "claude-team");
+assert!(directive.strict_directive);
+```
+
+From here:
+
+- [The crate](https://github.com/opensecond/runtime/tree/main/crates/opensecond-compute) and its README, with the module map in reading order
+- [The walkthrough](https://github.com/opensecond/runtime/blob/main/crates/opensecond-compute/examples/walkthrough.rs): Space isolation, hysteresis progression, swarm gating, and scrubbed handoff printed step by step
+- [The property tests](https://github.com/opensecond/runtime/blob/main/crates/opensecond-compute/tests/properties.rs): all five mathematical invariants checked with `proptest`
+- [`opensecond-rebac`](/runtime/rebac/): the relationship graph that supplies Space compute grants
+- [`opensecond-durable`](/runtime/durable/): the fencing tokens and durable leases that protect cross-engine handoffs
+- [`opensecond-fleet`](/runtime/fleet/): Schmitt-trigger hysteresis and node liveness across the runner pool
+- [The glossary](/glossary/)

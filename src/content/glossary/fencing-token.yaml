@@ -16,3 +16,4 @@ related:
 modules:
   - runtime/durable
   - runtime/fleet
+  - runtime/compute

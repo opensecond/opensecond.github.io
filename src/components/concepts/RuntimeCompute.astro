@@ -1,0 +1,34 @@
+---
+// Compute routing: Space grants gate ordered tiers, a hysteresis deadband shifts flow cleanly,
+// swarm gating forks parallel lanes within a budget cap, and fenced handoffs carry worktrees across engines.
+import { chev } from './geom';
+---
+
+<circle class="ca-solid" cx="24" cy="52" r="4"></circle>
+<path class="ca-hair" d="M28 52H48"></path>
+<rect class="ca-hair ca-dash" x="18" y="84" width="10" height="10" rx="1.5"></rect>
+<path class="ca-hair" d="M28 89H45"></path>
+<path class="ca-ink ca-strong" d="M47 82V96"></path>
+<path class="ca-ink ca-strong" d="M52 16V46M52 58V104"></path>
+<path class="ca-hair" d="M54 52H68M68 28V84M68 28H74M68 56H74M68 84H74"></path>
+<rect class="ca-hair ca-dash ca-paper" x="76" y="21" width="34" height="14" rx="2"></rect>
+<rect class="ca-ink ca-strong ca-paper" x="76" y="49" width="34" height="14" rx="2"></rect>
+<rect class="ca-hair ca-paper" x="76" y="77" width="34" height="14" rx="2"></rect>
+<g class="ca-move" style="--dy:28px">
+  <circle class="ca-solid" cx="63" cy="28" r="2.6"></circle>
+</g>
+<path class="ca-guide" d="M126 23H172M126 35H172"></path>
+<path class="ca-ink" d="M128 38C136 38 140 20 148 20C156 20 160 36 170 34"></path>
+<circle class="ca-ink ca-paper" cx="141" cy="23" r="2.4"></circle>
+<circle class="ca-solid" cx="158" cy="35" r="2.4"></circle>
+<path class="ca-ink" d="M110 56H144"></path>
+<path class="ca-ink" d={`M144 56C152 56 154 46 164 46H192${chev(192, 46, 0, 3.2)}`}></path>
+<path class="ca-ink" d={`M144 56H192${chev(192, 56, 0, 3.2)}`}></path>
+<path class="ca-ink" d={`M144 56C152 56 154 66 164 66H192${chev(192, 66, 0, 3.2)}`}></path>
+<path class="ca-ink ca-strong" d="M198 40V72"></path>
+<path class="ca-hair ca-dash ca-flow" d={`M110 28C124 28 122 92 146 92${chev(146, 92, 0, 3.5)}`}></path>
+<path class="ca-ink ca-paper" d="M150 82H172L178 88V104H150Z"></path>
+<path class="ca-hair" d="M172 82V88H178M155 92H167M155 97H171"></path>
+<path class="ca-hair" d="M182 93H204"></path>
+<path class="ca-ink ca-strong" d="M204 86V100"></path>
+<rect class="ca-solid" x="208" y="89" width="14" height="8" rx="1"></rect>

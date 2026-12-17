@@ -1,0 +1,16 @@
+title: Compute policy
+pillars:
+  - runtime
+short_intuition: An ordered cross-provider fallback chain filtered strictly by a Space's explicit compute grants, rather than locking rooms or worker profiles to one vendor.
+real_life_example: "`coding-cross-provider` lists `claude-team` (priority 0), `acp` (priority 1), `codex-pro` (priority 2), and `local-coder` (priority 3). Space 2 holds grants for all four and starts on `claude-team`, while Space 3 holds a grant only for `local-coder` and fails closed on everything else."
+full_explanation: |-
+  Binding models to rooms breaks as soon as multiple persistent Team Leads share one channel, and binding workers to a single provider family stalls tasks whenever that vendor's rolling quota window drains.
+
+  In `opensecond-compute`, a `ComputePolicy` holds an ordered list of `PolicyTier` targets spanning `Claude`, `Acp`, `Codex`, `OpenCode`, and `Http` drivers, each carrying its own `continuation_family` and `CostClass`. Before any candidate is scored, `select_compute` intersects the policy tiers against the requesting Space's `SpaceComputeGrant` tuples—failing closed with `NoPermittedTargetsInSpace` if none match.
+related:
+  - relationship-based-access-control
+  - quota-hysteresis
+  - cross-engine-handoff
+  - space
+modules:
+  - runtime/compute

@@ -1,0 +1,16 @@
+title: Quota hysteresis
+pillars:
+  - runtime
+short_intuition: Separate enter and exit utilization thresholds plus post-cooldown warmup probing so accounts stop thrashing near rolling limits or slamming on reset.
+real_life_example: "`claude-team` enters `Draining` when 5-hour usage hits 85.0%, stays `Draining` at 76.0% inside the deadband, and only returns to `Healthy` at 70.0%. After a quota hit, `CoolingDown` backs off 15m -> 30m -> 60m and hands off into a 5-minute single-session `Recovering` probe."
+full_explanation: |-
+  Ranking accounts with a binary hard cutoff (admit at 89%, reject at 90%) causes constant session ping-pong as rolling 5-hour or 7-day usage dips by tenths of a percent—destroying prompt-prefix caches on every switch. Worse, letting every queued worker retry at the exact second a cooldown expires triggers a thundering herd that re-trips the rate limiter.
+
+  `opensecond-compute` replaces binary cutoffs with a five-state `AccountHealthState` machine (`Healthy`, `Draining`, `CoolingDown`, `Recovering`, `Unavailable`) and `HysteresisConfig` deadbands (`85% -> 70%` 5-hour, `90% -> 80%` 7-day, `95%` hard stop). Expired reset timestamps deterministically restore `100%` headroom, while `sticky_bonus` (`+12.0`) keeps active sessions pinned below hard stop so static prompt caches survive.
+related:
+  - schmitt-trigger-hysteresis
+  - thundering-herd
+  - deterministic-backoff
+  - compute-policy
+modules:
+  - runtime/compute

@@ -14,3 +14,4 @@ related:
   - pressure-stall-information
 modules:
   - runtime/fleet
+  - runtime/compute

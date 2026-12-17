@@ -1,0 +1,15 @@
+title: Swarm gating
+pillars:
+  - runtime
+short_intuition: Choosing single-worker, native in-harness swarming, or a cross-provider macro DAG from task decomposition demand and live quota headroom instead of a blind parallel flag.
+real_life_example: "When `claude-team` sits at 20% 5-hour headroom (`< 35%`) while `acp` and `codex-pro` are healthy, `decide_swarm_mode` shifts a 3-part request from `NativeSwarm` to `MacroDag` across 3 cross-provider lanes; when only 1 target remains below 35%, it downgrades cleanly to `Single { downgrade_reason: Some(LowQuotaHeadroom) }`."
+full_explanation: |-
+  Treating multi-agent fan-out as a binary toggle lets a near-empty quota window spawn four subagents mid-task and burn through the remaining allowance before any branch finishes.
+
+  `decide_swarm_mode` inspects `SwarmDemand` (`decomposable`, `estimated_parts`, `requires_heterogeneous_profiles`), live `PoolHeadroomSummary`, and `SwarmCaps` (`max_parallel`, `max_run_tokens`, owner approval thresholds) to emit `Single`, `NativeSwarm`, or `MacroDag`. `NativeSwarm` scales token budgets between `0.5x` and `1.0x` with remaining headroom and enables lighter subagent models below `60%` 5-hour headroom; exceeding owner caps flips `requires_owner_approval` to `true`.
+related:
+  - compute-policy
+  - quota-hysteresis
+  - dual-task-dag
+modules:
+  - runtime/compute

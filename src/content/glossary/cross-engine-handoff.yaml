@@ -1,0 +1,16 @@
+title: Cross-engine handoff
+pillars:
+  - runtime
+short_intuition: Continuing a rate-limited task on an incompatible provider engine by preserving the exact git worktree and plan checklist inside a secret-scrubbed first user turn.
+real_life_example: "When `claude-team` hits a `five_hour` limit at step #2 of task 412, `build_handoff_directive` opens `acp` on `/var/work/task-412` (`task/412-compute-cutover`), marks step #1 `[x]` done, scrubs an embedded token to `[REDACTED]`, and carries fence token `7` inside a `12,000`-character `[Handoff]` user turn."
+full_explanation: |-
+  Resuming transcripts works only inside the same `continuation_family`. When failover crosses providers—such as Claude to ACP or Codex—transcript files cannot be relinked directly, and stuffing dynamic state into the system prompt invalidates static prefix caches.
+
+  `build_handoff_directive` constructs a deterministic `[Handoff]` user-turn envelope containing the preserved `GitWorktreeSnapshot` (`worktree_path`, `branch`, `base_sha`, `head_sha`, staged/untracked files, diff stat), `PlanStepSnapshot` markers (`[x]`, `[>]`, `[!]`, `[-]`, `[ ]`), and newest notes, bounded to `MAX_HANDOFF_CHARS` (`12,000`). A bumped fencing token guards against stale zombie writes, and `scrub_secrets` strips PEM blocks, auth headers, and API keys before anything leaves the coordinator.
+related:
+  - fencing-token
+  - zombie-writer
+  - secret-redaction
+  - compute-policy
+modules:
+  - runtime/compute

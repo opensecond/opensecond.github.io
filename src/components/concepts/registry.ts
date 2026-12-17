@@ -16,6 +16,7 @@ import RuntimeVault from './RuntimeVault.astro';
 import RuntimeRebac from './RuntimeRebac.astro';
 import RuntimeFleet from './RuntimeFleet.astro';
 import RuntimeAgentTurn from './RuntimeAgentTurn.astro';
+import RuntimeCompute from './RuntimeCompute.astro';
 import RuntimeProvisioner from './RuntimeProvisioner.astro';
 import ConnectorsArchitecture from './ConnectorsArchitecture.astro';
 import ConnectorsImap from './ConnectorsImap.astro';
@@ -95,6 +96,10 @@ export const CONCEPTS: Record<string, Concept> = {
   'runtime/provisioner': {
     component: RuntimeProvisioner,
     label: 'Six stages to ready; the three that hold a billing server can only fail through a rollback that destroys it.',
+  },
+  'runtime/compute': {
+    component: RuntimeCompute,
+    label: 'Space grants gate ordered provider tiers through a hysteresis deadband into a capped swarm fork and a fenced cross-engine handoff.',
   },
   'connectors/architecture': {
     component: ConnectorsArchitecture,

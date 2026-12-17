@@ -57,12 +57,12 @@ export const PILLARS: Record<PillarId, Pillar> = {
     repo: 'https://github.com/opensecond/runtime',
     question: 'Who is this machine, do I trust it, and what may it do on my behalf?',
     summary:
-      'Zero-I/O systems primitives: machine identity, install lifecycle, capability authority, durable execution, a secret vault, relationship-based access, fleet liveness, multi-agent turn routing and self-host provisioning.',
+      'Zero-I/O systems primitives: machine identity, install lifecycle, capability authority, durable execution, a secret vault, relationship-based access, fleet liveness, multi-agent turn routing, self-host provisioning and Space-scoped compute routing.',
     intro: [
       'OpenSecond Runtime is the identity, trust and systems foundation beside Cognition and Connectors. It is a public Rust workspace of small crates that do no I/O of their own.',
-      'Each one answers a single question about machines that work together: who is this, do I trust it, what exactly did it say, what may it do on my behalf, how does its work survive a crash, where does it keep its secrets, who may see what it holds, is it still there and free to take more work, which agent answers when several share a conversation, how does it get onto a machine and off again without leaving a mess, and how does a new server get built in your own cloud account without a failed one left billing? Each is written to be read, with the mathematics worked through in small numbers and a plain account of where its promises stop.',
+      'Each one answers a single question about machines that work together: who is this, do I trust it, what exactly did it say, what may it do on my behalf, how does its work survive a crash, where does it keep its secrets, who may see what it holds, is it still there and free to take more work, which agent answers when several share a conversation, how does it get onto a machine and off again without leaving a mess, how does a new server get built in your own cloud account without a failed one left billing, and which model account runs each agent or task worker without leaking across Spaces or thrashing at quota limits? Each is written to be read, with the mathematics worked through in small numbers and a plain account of where its promises stop.',
     ],
-    order: ['identity', 'install', 'capability', 'durable', 'vault', 'rebac', 'fleet', 'agent-turn', 'provisioner'],
+    order: ['identity', 'install', 'capability', 'durable', 'vault', 'rebac', 'fleet', 'agent-turn', 'provisioner', 'compute'],
     crates: [],
     planned: [
       {
