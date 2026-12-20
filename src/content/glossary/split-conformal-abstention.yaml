@@ -1,0 +1,19 @@
+title: Split-conformal abstention
+pillars:
+  - cognition
+short_intuition: Turning calibrated model probabilities into a prediction set `C_alpha(x)` so the router commits only when exactly one candidate remains plausible, and abstains safely otherwise.
+real_life_example: An ambiguous vendor email splits probability closely between `QuarantineTriage` and `FinanceInbox`. At `q_hat = 0.55`, both survive inside `C_alpha(x)`, so Stage 3 abstains with `AmbiguousPredictionSet` and falls back to `QuarantineTriage` instead of guessing wrong.
+full_explanation: |-
+  Static probability cutoffs drift whenever models, quantizations, prompts, or languages change. Split-conformal prediction (Angelopoulos & Bates, 2023) calibrates a finite-sample quantile $\hat{q}$ over held-out nonconformity scores $e_i = 1 - \hat{p}(y_i \mid x_i)$:
+
+  $\hat{q} = \text{Quantile}_{\lceil (n + 1)(1 - \alpha) \rceil / n}(\{e_1, \dots, e_n\})$
+
+  At decision time, `SplitConformalGate` forms $C_\alpha(x) = \{a \in \mathcal{A}_{\text{safe}} : 1 - \hat{p}(a \mid x) \le \hat{q}\}$. When $|C_\alpha(x)| = 1$ and both forced-syntax saturation and optional raw-score floor checks pass, Stage 3 commits. Empty sets, multi-element ambiguous sets, syntax saturation, or weak raw scores emit `Abstain` alongside a safe fallback guaranteed to be inside `Admissible<A>`.
+related:
+  - split-conformal-thresholds
+  - risk-coverage-cascade
+  - decision-token-logprob-margin
+  - sequence-mean-logprob-saturation
+modules:
+  - cognition/route
+  - cognition/perceive

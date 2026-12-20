@@ -1,0 +1,18 @@
+title: Trust lattice
+pillars:
+  - cognition
+short_intuition: A partial order over secrecy, integrity, readers, and cloud permission that decides before any rule or model runs which destination sinks an event may reach.
+real_life_example: "A private WhatsApp message carries `{ secrecy: PersonalPrivate, integrity: OwnerTrusted, readers: {owner}, cloud_allowed: false }`. Even if a rule labels it urgent, every cloud or team-visible sink fails the lattice check and is pruned before scoring begins."
+full_explanation: |-
+  Denning (1976) formalized secure information flow as a lattice predicate, and Myers & Liskov (1997, 2000) extended it to Decentralized Information Flow Control (DIFC). In `opensecond-route`, every event carries a `TrustLabel` and every candidate destination declares a `SinkClearance`.
+
+  A flow passes `may_flow` only when all four inequalities hold simultaneously: cloud egress is permitted (`!(sink.allows_cloud && !label.cloud_allowed)`), secrecy moves upward (`label.secrecy <= sink.max_secrecy`), integrity moves downward (`label.integrity >= sink.min_integrity`), and every sink viewer belongs to `label.readers` (`{sink.principal} ∪ sink.audience ⊆ label.readers`).
+
+  The sole exception is an explicit, time-bounded `DeclassificationGrant` scoped to one `target_principal`, a `max_source_secrecy` ceiling, and an explicit `permit_cloud_egress` flag. Grants are recorded in every audit trace and never waive integrity floors or authorize unlisted audience members.
+related:
+  - admissible-token
+  - non-interference
+  - audience-containment
+  - reference-monitor
+modules:
+  - cognition/route

@@ -1,0 +1,18 @@
+title: Non-interference
+pillars:
+  - cognition
+short_intuition: The guarantee that no rule priority, model logit, temperature tweak, or online bandit reward can ever steer a restricted event into a forbidden destination.
+real_life_example: On a private concurrency-audit prompt (`difficulty = 0.94`, `cloud_allowed = false`), even after pre-training the bandit with 20 positive confirmations for `FrontierCloud` and assigning it a massive raw score, `opensecond-route` prunes both cloud tiers in Stage 0 and never scores or returns them.
+full_explanation: |-
+  Mixing security checks with probabilistic scoring turns every prompt edit, model upgrade, or bandit update into a potential data-leak bug. Strict non-interference separates *what is permitted* from *what looks best*.
+
+  In `opensecond-route`, Stage 0 removes every forbidden sink and emits `Admissible<A>` before Stage 1 rules, Stage 2 scorers, Stage 3 conformal gates, or Stage 4 bandit shifts execute. Even a Stage 1 `Force` rule targeting a pruned sink is blocked and logged in `blocked_rules`, and a requested `safe_fallback` outside the admitted set is stripped to `None`.
+
+  Randomized property tests verify this invariant across 600+ adversarial trials combining unauthorized `Force` rules, extreme scorer logits (`1e6`), out-of-set injections, and heavily biased feedback histories.
+related:
+  - trust-lattice
+  - admissible-token
+  - audience-containment
+  - privacy-monotone-calibration
+modules:
+  - cognition/route

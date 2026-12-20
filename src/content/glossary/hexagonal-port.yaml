@@ -21,4 +21,5 @@ modules:
   - cognition/compact
   - cognition/wake
   - cognition/ground
+  - cognition/route
   - connectors/imap

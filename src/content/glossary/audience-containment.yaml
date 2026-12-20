@@ -14,8 +14,10 @@ related:
   - lane-key
   - thread-guest
   - sans-io-crypto
+  - trust-lattice
 modules:
   - cognition/scope
+  - cognition/route
   - runtime/agent-turn
 contexts:
   - pillar: cognition

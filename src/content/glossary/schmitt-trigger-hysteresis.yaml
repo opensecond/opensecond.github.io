@@ -1,6 +1,7 @@
 title: Schmitt-trigger hysteresis
 pillars:
   - runtime
+  - cognition
 short_intuition: Switch on at one threshold and off only at a lower one, so a value hovering near either line produces one clean switch instead of a rapid on-off flicker.
 real_life_example: A node enters CPU pressure when its smoothed CPU reaches 0.85 and leaves only when it falls to 0.70. Smoothed CPU of 0.76 keeps a pressured node pressured and a ready node ready.
 full_explanation: |-
@@ -12,6 +13,8 @@ full_explanation: |-
 related:
   - exponential-moving-average
   - pressure-stall-information
+  - privacy-monotone-calibration
 modules:
   - runtime/fleet
   - runtime/compute
+  - cognition/route

@@ -1,0 +1,48 @@
+---
+// Five-stage routing kernel: Stage 0 DIFC lattice wall blocks forbidden cloud egress and mints
+// an Admissible token, Stage 1 rule short-circuits safely, Stage 2a/2b cascade scores remaining
+// routes, Stage 3 conformal gate commits a singleton or abstains, and Stage 4 feedback stops
+// strictly before Stage 0.
+import { chev } from './geom';
+---
+
+<!-- Input signal -->
+<circle class="ca-solid" cx="18" cy="54" r="3.6"></circle>
+<path class="ca-hair" d="M22 54H44"></path>
+
+<!-- Stage 0 DIFC trust lattice wall -->
+<path class="ca-ink ca-strong" d="M46 14V96"></path>
+<path class="ca-hair ca-dash" d="M46 28H64"></path>
+<path class="ca-ink" d="M68 24L76 32M76 24L68 32"></path>
+<rect class="ca-hair ca-dash ca-paper" x="62" y="18" width="20" height="20" rx="2"></rect>
+
+<!-- Admissible token gate passing onward -->
+<path class="ca-ink" d="M46 54H72"></path>
+<rect class="ca-ink ca-strong ca-paper" x="72" y="44" width="22" height="20" rx="3"></rect>
+<circle class="ca-solid" cx="83" cy="54" r="2.6"></circle>
+
+<!-- Stage 1 deterministic rule fast-path -->
+<path class="ca-ink ca-dash ca-flow" d={`M94 49C112 49 112 24 134 24H194${chev(194, 24, 0, 3.2)}`}></path>
+<circle class="ca-ink ca-paper" cx="136" cy="24" r="3.2"></circle>
+
+<!-- Stage 2a centroid -> Stage 2b cascade -->
+<path class="ca-ink" d="M94 59H116"></path>
+<rect class="ca-ink ca-paper" x="116" y="49" width="24" height="20" rx="2"></rect>
+<path class="ca-hair" d="M122 55H134M122 59H134M122 63H130"></path>
+<path class="ca-ink" d="M140 59H156"></path>
+<rect class="ca-hair ca-dash ca-paper" x="156" y="52" width="18" height="14" rx="2"></rect>
+<path class="ca-hair" d="M128 69C128 79 165 79 165 66"></path>
+
+<!-- Stage 3 conformal fork: singleton commit vs safe abstain -->
+<path class="ca-ink" d={`M174 59H198${chev(198, 59, 0, 3.2)}`}></path>
+<path class="ca-hair ca-dash" d={`M174 59C186 59 186 80 198 80${chev(198, 80, 0, 3.2)}`}></path>
+<rect class="ca-solid" x="204" y="19" width="10" height="10" rx="1.5"></rect>
+<circle class="ca-ink ca-strong ca-paper" cx="209" cy="59" r="5"></circle>
+<circle class="ca-solid" cx="209" cy="59" r="2"></circle>
+<rect class="ca-ink ca-paper" x="204" y="75" width="10" height="10" rx="1.5"></rect>
+<rect class="ca-hair ca-paper" x="217" y="75" width="10" height="10" rx="1.5"></rect>
+
+<!-- Stage 4 feedback arc: returns to Stage 1 & 2 only, stopping short of Stage 0 wall -->
+<path class="ca-hair ca-dash ca-flow" d={`M209 86C209 108 128 108 128 73${chev(128, 73, -Math.PI / 2, 3)}`}></path>
+<path class="ca-ink ca-strong" d="M54 90V104"></path>
+<line class="ca-guide" x1="54" y1="97" x2="108" y2="97"></line>

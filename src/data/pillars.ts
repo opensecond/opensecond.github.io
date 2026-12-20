@@ -30,12 +30,12 @@ export const PILLARS: Record<PillarId, Pillar> = {
     repo: 'https://github.com/opensecond/cognition',
     question: 'How does an assistant notice, understand, remember and revise what it knows?',
     summary:
-      'Zero-I/O building blocks for an assistant\'s mind: when to wake, what a message claims, which entity it means, what is believed and since when, what holds attention, what fits in context, and how conversations relate.',
+      'Zero-I/O building blocks for an assistant\'s mind: when to wake, what a message claims, where it may safely route, which entity it means, what is believed and since when, what holds attention, what fits in context, and how conversations relate.',
     intro: [
       'OpenSecond Cognition is a public multi-crate Rust research workspace of standalone building blocks. Every crate is written to be read from first principles: linear modules, inline mathematical derivations, honest failure boundaries, and zero framework lock-in.',
       'Each crate does no I/O of its own. Hosts own models, storage and the network; the crates own the decisions, and every decision can be replayed byte for byte.',
     ],
-    order: ['wake', 'perceive', 'ground', 'revision', 'focus', 'compact', 'scope', 'mnemonic'],
+    order: ['wake', 'perceive', 'route', 'ground', 'revision', 'focus', 'compact', 'scope', 'mnemonic'],
     crates: [],
     planned: [
       {

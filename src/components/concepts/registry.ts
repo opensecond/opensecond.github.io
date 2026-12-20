@@ -2,6 +2,7 @@
 // There is deliberately no fallback: an explainer without its own drawing fails the build.
 import CognitionWake from './CognitionWake.astro';
 import CognitionPerceive from './CognitionPerceive.astro';
+import CognitionRoute from './CognitionRoute.astro';
 import CognitionGround from './CognitionGround.astro';
 import CognitionRevision from './CognitionRevision.astro';
 import CognitionFocus from './CognitionFocus.astro';
@@ -36,6 +37,10 @@ export const CONCEPTS: Record<string, Concept> = {
   'cognition/perceive': {
     component: CognitionPerceive,
     label: 'A verbatim byte span is grounded, gated by one decision token, then fanned out four ways.',
+  },
+  'cognition/route': {
+    component: CognitionRoute,
+    label: 'A DIFC lattice wall blocks cloud egress and mints an Admissible token feeding rules, a cascade scorer, and a conformal commit-or-abstain fork.',
   },
   'cognition/ground': {
     component: CognitionGround,

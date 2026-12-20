@@ -1,0 +1,17 @@
+title: Admissible token
+pillars:
+  - cognition
+short_intuition: A private-constructor proof wrapper holding only destinations cleared by Stage 0, making privacy bypasses a compile-time error in later routing stages.
+real_life_example: Because `Admissible<A>` has private fields and omits `Deserialize`, a developer writing a new `SemanticScorer` cannot construct a fake token containing `FrontierCloud` for a private message—only `TrustLattice::admit` can mint one.
+full_explanation: |-
+  Runtime `if` guards fail silently whenever a new code path forgets to call the privacy filter before running a rule or ML classifier. `opensecond-route` turns that invariant into a Rust type boundary.
+
+  `Admissible<A>` keeps its inner `allowed`, `pruned`, and `declassifications` vectors strictly private and deliberately does not implement `serde::Deserialize`. The only fresh constructor is `TrustLattice::admit`, and the only transformation exposed outside the module is `retain_subset`, which is strictly monotone (it can remove actions during Stage 1 exclusions, never add them).
+
+  Stages 1, 2, and 4 take `&Admissible<A>`. As defense-in-depth, `DecisionEngine` also drops any out-of-set action emitted by a buggy custom scorer.
+related:
+  - trust-lattice
+  - non-interference
+  - hexagonal-port
+modules:
+  - cognition/route

@@ -1,0 +1,217 @@
+---
+title: "opensecond-route: Five-Stage DIFC Routing, Cascade Scoring & Conformal Abstention"
+crateName: "opensecond-route"
+description: "Inside opensecond-route: a zero-I/O, clock-free routing kernel with a Denning/DIFC TrustLattice and private-constructor Admissible<A> proof token, deterministic RuleTable, pure-Rust CentroidScorer and CascadeScorer, finite-sample split-conformal abstention, and privacy-monotone online calibration."
+date: 2026-12-20
+status: "live"
+repoPath: "crates/opensecond-route"
+---
+
+import Term from '../../../components/Term.astro';
+
+Every routing problem inside an assistant shares one mathematical skeleton: given an event with a security label, deterministic overrides, competing candidate destinations, and a risk budget, pick one permitted destination or abstain safely. Put OpenSecond Spaces, Slack envelopes, or provider quota tables inside the router and you build a brittle god-object. Write a separate router for intake, channel dispatch, and compute selection and you duplicate privacy checks across every subsystem.
+
+`opensecond-route` sits between perception ([`opensecond-perceive`](/cognition/perceive/)) and downstream specialists ([`opensecond-wake`](/cognition/wake/), [`opensecond-focus`](/cognition/focus/), [`opensecond-scope`](/cognition/scope/), [`opensecond-agent-turn`](/runtime/agent-turn/), and [`opensecond-compute`](/runtime/compute/)) as a stateless, zero-I/O **thalamic relay**. Everything inside [`crates/opensecond-route`](https://github.com/opensecond/cognition/tree/main/crates/opensecond-route) is pure Rust with zero ambient clock, zero ML runtime crates, and only `serde` and `thiserror` as dependencies.
+
+---
+
+## A real case first: three call sites, one engine
+
+<div class="example-box">
+
+**Input.** One generic `DecisionEngine<Ctx, A, S, P>` drives three unrelated domains simply by swapping the caller-defined action enum `A`, destination clearances, and rules:
+
+1. **Inbound message intake (`IntakeAction`):** a private WhatsApp message (`PersonalPrivate`, `cloud_allowed: false`) carrying an `"urgent"` tag whose Stage 1 rule tries to force `WorkSlackEng`; a work Slack alert on `#eng-alerts`; and an ambiguous vendor email from `billing@acme.example` followed by 3 identical owner corrections.
+2. **In-channel Main dispatch (`DispatchAction`):** a quick follow-up with high Stage 2a centroid margin, and an ambiguous multi-step request below the `0.25` margin threshold inside a `CascadeScorer`.
+3. **Compute cascade (`ComputeTier`):** the exact same hard concurrency-audit prompt (`difficulty = 0.94`) run under `Internal (cloud_allowed: true)` and `PersonalPrivate (cloud_allowed: false)` after pre-training the bandit with 20 positive confirmations on `FrontierCloud`.
+
+**What Happens.** Stage 0 prunes every forbidden sink *before* rules, scorers, or bandits execute and mints an unforgeable <Term id="admissible-token">`Admissible<A>`</Term> token. Stage 1 blocks the urgent rule on the private WhatsApp message, short-circuits the Slack alert with zero scorer calls, and later accepts the promoted `billing@acme.example` rule after 3 owner corrections cross the Wilson confidence bound (`0.647`). Stage 2 invokes the deep fallback scorer only on the ambiguous dispatch tail (`deep_calls=1`). Stage 3 commits only on safe singletons (`|C_alpha| == 1`), abstaining on both the vendor tie and the weak local audit model.
+
+```text title="Walkthrough output"
+--- Call Site 1: Inbound Message Intake ---
+1a private WhatsApp  -> Routed { action: LocalPersonalVault, path: ConformalCommit } | pruned=2 | blocked_rules=["r-urgent-to-slack"] | admissible=2
+1b work Slack alert  -> Routed { action: WorkSlackEng, path: DeterministicRule } | matched_rule=r-eng-alerts | scorer_ran=false
+1c ambiguous vendor  -> Abstain { candidates: [QuarantineTriage, FinanceInbox], safe_fallback: Some(QuarantineTriage), reason: AmbiguousPredictionSet } | conformal_set=[QuarantineTriage, FinanceInbox]
+1d rule promotion    -> pattern=sender:billing@acme.example target=FinanceInbox ci=0.647 stage=Stage1RuleTable
+1d next vendor email -> Routed { action: FinanceInbox, path: DeterministicRule } | matched_rule=r-promoted-acme-billing
+
+--- Call Site 2: In-Channel Main Dispatch (CascadeScorer) ---
+2a quick follow-up   -> Routed { action: InlineReply, path: ConformalCommit } | escalated=false | deep_calls=0
+2b complex request   -> Routed { action: DelegateSpecialist, path: ConformalCommit } | escalated=true | deep_calls=1 | scorer=slm:deep-stage2b
+
+--- Call Site 3: Compute Cascade (Privacy Prunes Cloud Tiers) ---
+3a internal audit    -> Routed { action: FrontierCloud, path: ConformalCommit } | pruned=0 | admissible=4
+3b private audit     -> Abstain { candidates: [LocalSlm], safe_fallback: Some(LocalSlm), reason: BelowQualityFloor } | pruned=2 | admissible=2
+```
+
+</div>
+
+<details>
+<summary>Run it yourself</summary>
+
+The walkthrough executes all three call sites deterministically in memory:
+
+```sh
+cargo run -p opensecond-route --example walkthrough
+```
+
+</details>
+
+Here is how `DecisionEngine::decide` behaves on edge cases:
+
+| Situation | Outcome | Why |
+| --- | --- | --- |
+| zero candidates pass Stage 0 | `RouteOutcome::Denied` (`PrivacyDenied`) | fails closed before rules or scorers run |
+| Stage 1 `Force` targets a pruned sink | rule logged in `blocked_rules`, continues | rules accept only `&Admissible<A>` |
+| buggy custom scorer emits forbidden actions | stripped by `apply_shifts` | defense-in-depth inside `engine.rs` |
+| constrained decoder syntax fraction `> 0.40` | `Abstain` (`SyntaxSaturation`) | forced JSON syntax inflates mean logprobs |
+| `safe_fallback` outside `Admissible<A>` | `safe_fallback: None` | abstention never leaks forbidden actions |
+| expired or non-cloud `DeclassificationGrant` | ignored, fails closed | grant requires active `[issued, expires)` and `permit_cloud_egress` |
+
+---
+
+## The five-stage pipeline
+
+<div class="diagram">
+
+```mermaid
+flowchart TB
+    ev["Event: ctx + TrustLabel + Candidates + now_ms"]
+    s0["Stage 0: TrustLattice (DIFC Filter)"]
+    tok["Private Admissible token"]
+    s1["Stage 1: RuleTable (Force / Exclude / Boost)"]
+    s2["Stage 2: SemanticScorer / CascadeScorer"]
+    s3["Stage 3: SplitConformalGate (|C_alpha| == 1)"]
+    s4["Stage 4: BanditCalibrator (Stage 1 proposals only)"]
+    out["DecisionTrace: Routed, Abstain, or Denied"]
+    ev --> s0
+    s0 -->|"empty -> Denied"| out
+    s0 --> tok
+    tok --> s1
+    s1 -->|"admissible Force"| out
+    s1 --> s2
+    s2 --> s3
+    s3 --> out
+    out -.->|"FeedbackEvent"| s4
+    s4 -.->|"log-odds shifts"| s2
+    s4 -.->|"RulePromotionProposal"| s1
+```
+
+</div>
+
+Notice the feedback arrows: Stage 4 adjusts Stage 2 log-odds shifts and proposes deterministic rules for Stage 1, and **never** touches Stage 0.
+
+---
+
+## 1. Stage 0: DIFC Trust Lattice & Compile-Time Non-Interference
+
+Mixing probabilistic scoring with privacy rules means any prompt tweak, temperature adjustment, or bandit update can leak private data. A <Term id="trust-lattice">trust lattice</Term> (Denning, 1976; Myers & Liskov, 1997, 2000) keeps permission strictly separate from preference.
+
+Every event carries `TrustLabel { secrecy, integrity, readers, cloud_allowed }` and every candidate sink declares `SinkClearance { max_secrecy, min_integrity, allows_cloud, principal, audience }`. Strict flow `may_flow` passes if and only if:
+
+$$
+\neg(\text{allows\_cloud} \land \neg\text{cloud\_allowed})
+\;\land\;
+\text{secrecy}_{\text{src}} \le \text{max\_secrecy}_{\text{sink}}
+\;\land\;
+\text{integrity}_{\text{src}} \ge \text{min\_integrity}_{\text{sink}}
+\;\land\;
+(\{\text{principal}\} \cup \text{audience}) \subseteq \text{readers}_{\text{src}}
+$$
+
+Stage 0 checks <Term id="audience-containment">audience containment</Term> using the exact subset direction needed for conversations and cloud sinks: every viewer able to read the sink must already be authorized to read the source.
+
+`TrustLattice::admit` is the **sole** constructor of a fresh <Term id="admissible-token">`Admissible<A>`</Term> proof token. Its fields are private, `Deserialize` is omitted, and `retain_subset` can only shrink the set. A `compile_fail` doctest enforces that external crates cannot forge one. The result is strict <Term id="non-interference">non-interference</Term>: no rule, scorer logit, or bandit reward can evaluate or return a forbidden destination.
+
+Scoped `DeclassificationGrant`s provide the only auditable escape hatch. Each grant binds one `target_principal`, a time window `[issued_at_ms, expires_at_ms)`, a `max_source_secrecy` ceiling, and an explicit `permit_cloud_egress` flag. Grants are logged in `declassifications_used` and never waive `min_integrity` or authorize unlisted `audience` viewers.
+
+---
+
+## 2. Stage 1: Deterministic RuleTable
+
+Structured attributes (origin `source`, `channel`, `account`, `sender`, `reply_pin`, and `required_tags`) resolve high-volume traffic in microseconds with zero ML cost. `RuleTable` orders rules by `(priority, id)` and accepts only `&Admissible<A>`:
+
+- `RuleAction::Force(a)` short-circuits immediately when `a` survived Stage 0; otherwise the rule ID is recorded in `blocked_rules` and evaluation continues.
+- `RuleAction::Exclude(a)` shrinks the admitted subset before Stage 2 via `retain_subset`.
+- `RuleAction::Boost { action, delta }` contributes a finite additive log-odds prior shift in Stage 2.
+
+Empty `AttributeMatcher` definitions match nothing, preventing accidental catch-all rules from hijacking traffic.
+
+---
+
+## 3. Stage 2: SemanticScorer, CentroidScorer & Cascade Routing
+
+Stage 2 is a zero-I/O <Term id="hexagonal-port">hexagonal port</Term> (`SemanticScorer<Ctx, A>`), keeping the crate independent of any ML runtime.
+
+- **`CentroidScorer<A>`** stores L2-normalized prototype vectors per action and scores each admitted destination by maximum cosine similarity:
+
+$$
+\text{sim}(q, p) = \frac{q \cdot p}{\|q\|_2 \|p\|_2}, \qquad
+\hat{p}(a \mid x) = \frac{\exp(s_a / \tau)}{\sum_{j \in \mathcal{A}_{\text{safe}}} \exp(s_j / \tau)}
+$$
+
+Adding a new Channel or queue takes only a prototype vector — zero retraining and zero tensor dependencies.
+
+- **`CascadeScorer<S1, S2>`** implements <Term id="cascade-routing">cascade routing</Term>: it runs `fast` first and invokes `deep` (for example, a co-resident small language model) **only** when `admissible.len() > 1` and either `top2_margin < escalate_below_margin` or `forced_syntax_fraction > max_fast_syntax_fraction`.
+
+---
+
+## 4. Stage 3: Split-Conformal Selective Abstention
+
+Fixed confidence cutoffs go stale whenever models, quantizations, prompts, or languages shift. Given held-out calibration nonconformity scores $e_i = 1 - \hat{p}(y_i \mid x_i)$ at target miscoverage $\alpha \in (0, 1)$, `SplitConformalGate::fit` computes the finite-sample quantile for <Term id="split-conformal-abstention">split-conformal abstention</Term> (building on the <Term id="split-conformal-thresholds">split-conformal risk thresholds</Term> in `opensecond-perceive`):
+
+$$
+\hat{q} = \text{Quantile}_{\lceil (n + 1)(1 - \alpha) \rceil / n}(\{e_1, \dots, e_n\}),
+\qquad
+C_\alpha(x) = \{ a \in \mathcal{A}_{\text{safe}} : 1 - \hat{p}(a \mid x) \le \hat{q} \}
+$$
+
+When $\lceil (n + 1)(1 - \alpha) \rceil > n$ on tiny calibration sets, $\hat{q}$ saturates safely at `1.0`. At decision time, Stage 3 commits only on a safe singleton (`|C_alpha| == 1`). Empty sets, ambiguous multi-element sets, forced-syntax saturation (`> 0.40`), or winning raw scores below an optional quality floor emit `RouteOutcome::Abstain` with a safe fallback inside `Admissible<A>`.
+
+---
+
+## 5. Stage 4: Privacy-Monotone Calibration & Hysteresis
+
+User corrections carry asymmetric cost: routing an item into the wrong Space hurts far more than pausing in triage. <Term id="privacy-monotone-calibration">Privacy-monotone calibration</Term> keeps global and contextual Beta-Bernoulli posteriors $(\alpha, \beta)$ starting from a neutral $\text{Beta}(1, 1)$ prior:
+
+$$
+\mu = \frac{\alpha}{\alpha + \beta}, \qquad
+\sigma = \sqrt{\frac{\alpha \beta}{(\alpha + \beta)^2 (\alpha + \beta + 1)}}, \qquad
+\text{UCB} = \text{clip}_{[0,1]}(\mu + c \cdot \sigma)
+$$
+
+Log-odds adjustments are applied in log-probability space ($\ln \max(p, 10^{-12}) + \Delta$) and re-softmaxed while leaving `raw_score` intact. Cold arms produce exact shift `0.0`, and any action absent from `Admissible<A>` produces exact shift `0.0`.
+
+Repeated identical corrections on a `pattern_key` trigger a `RulePromotionProposal` targeting `PromotionTarget::Stage1RuleTable` only once both `confirmations >= 3` and the Wilson lower bound (at $z = 1.28$, 90% one-sided confidence) meets `0.60` (`3/3 -> 0.647`, `2/2 -> 0.550`). Demotion fires only below `0.45`, forming a <Term id="schmitt-trigger-hysteresis">Schmitt-trigger hysteresis</Term> deadband that stops borderline thrashing.
+
+---
+
+## Biological parallel: Thalamus & TRN
+
+The brain never broadcasts raw sensory input to every cortical region simultaneously. It gates and dispatches through a central relay whose shape mirrors `opensecond-route`:
+
+| Circuit | Mechanism | `opensecond-route` Stage |
+| --- | --- | --- |
+| Thalamic Reticular Nucleus (TRN) | Fast GABAergic inhibition blocking unsafe or irrelevant streams | Stage 0 `TrustLattice` + Stage 1 `RuleTable` |
+| Thalamic Relay Nuclei | Low-latency dispatch into specialized cortical workspaces | Stage 2 `SemanticScorer` + Stage 3 `SplitConformalGate` |
+| Corticothalamic Feedback | Top-down gain tuning from downstream outcomes | Stage 4 `BanditCalibrator` + Stage 1 promotion |
+
+---
+
+## Where the crate stops (and sibling boundaries)
+
+| Crate | Owns | Leaves to `opensecond-route` |
+| --- | --- | --- |
+| `opensecond-perceive` | GBNF lift, verbatim byte spans, token margins | choosing destination sink or compute tier |
+| `opensecond-wake` | *when* to wake, Value of Computation, LIF bursts | *which* Space, agent, or tier owns the event |
+| `opensecond-focus` | intra-channel focus stack, Sticky-CRP, MCKP packing | cross-Space privacy and routing |
+| `opensecond-scope` | Space-rooted tree, Cards, structural read rules | intent scoring and permission filtering |
+| `opensecond-compute` | 5h/7d quota hysteresis, SwarmMode, handoff | privacy ceiling and semantic difficulty tiering |
+
+## Where the model stops holding
+
+- **Exchangeability:** finite-sample split-conformal coverage holds only while incoming events resemble the calibration slice. Recalibrate after model swaps or domain shifts.
+- **Label fidelity:** Stage 0 enforces the `TrustLabel` and `SinkClearance` supplied by the host. Mislabeling a private message as `cloud_allowed: true` defeats non-interference upstream of this crate.
+- **Prototype coverage:** `CentroidScorer` is only as sharp as the host's embeddings and prototype vectors; actions without prototypes fall back to `missing_prototype_score`.
+- **Single-choice decisions:** `DecisionEngine` commits at most one action per call. Multi-destination fan-out belongs in the caller (by calling the router per track or inspecting `conformal_set`).
+- **Host-owned state:** no built-in database exists; hosts serialize `TrustLattice`, `SplitConformalGate`, `BanditCalibrator`, and `DecisionTrace` directly.

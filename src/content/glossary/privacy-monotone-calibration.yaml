@@ -1,0 +1,17 @@
+title: Privacy-monotone calibration
+pillars:
+  - cognition
+short_intuition: Online feedback that shifts Stage 2 preferences and proposes Stage 1 deterministic rules under hysteresis, while remaining structurally unable to weaken Stage 0 privacy limits.
+real_life_example: After three identical owner corrections moving `billing@acme.example` to `FinanceInbox`, Stage 4 emits a `RulePromotionProposal` (Wilson lower CI `0.647`) targeting `Stage1RuleTable`. Meanwhile, 20 positive confirmations on `FrontierCloud` produce zero shift when `FrontierCloud` is pruned by Stage 0.
+full_explanation: |-
+  Assistants improve rapidly from sparse owner corrections, but wrong cross-Space routes hurt far more than a harmless triage prompt. `BanditCalibrator` keeps global and contextual Beta-Bernoulli posteriors, penalizing wrong choices by `asymmetric_correction_penalty` and bounding log-odds shifts to `[-max_log_odds_shift, +max_log_odds_shift]`.
+
+  To avoid thrashing on noisy patterns, rule promotion requires both `confirmations >= promote_min_confirmations` and a Wilson score lower confidence bound above `promote_min_lower_ci`, while demotion occurs only below a lower threshold (`demote_below_accuracy`), creating a Schmitt-trigger deadband.
+
+  The invariant is privacy monotonicity: `PromotionTarget` exposes only `Stage1RuleTable`, `BanditCalibrator` holds no handle to `TrustLattice`, and `log_odds_shift` strictly returns `0.0` for any action outside `&Admissible<A>`.
+related:
+  - schmitt-trigger-hysteresis
+  - non-interference
+  - trust-lattice
+modules:
+  - cognition/route

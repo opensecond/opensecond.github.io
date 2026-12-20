@@ -10,6 +10,8 @@ full_explanation: |-
 related:
   - decision-token-logprob-margin
   - split-conformal-thresholds
+  - cascade-routing
   - bayes-risk-gate
 modules:
   - cognition/perceive
+  - cognition/route

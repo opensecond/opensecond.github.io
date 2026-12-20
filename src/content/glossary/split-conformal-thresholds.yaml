@@ -9,7 +9,9 @@ full_explanation: |-
   `ConformalThresholds::fit_split_conformal()` collects the scores `{e_1, ..., e_m}` of observed mistakes on a calibration split and sets `tau_high` at the empirical `(1 - alpha)` upper quantile `rank = ceil((m + 1) * (1 - alpha))`, ensuring future misclassified local turns exceed `tau_high` with bounded probability `<= alpha`.
 related:
   - risk-coverage-cascade
+  - split-conformal-abstention
   - ece-calibration
   - bayes-risk-gate
 modules:
   - cognition/perceive
+  - cognition/route

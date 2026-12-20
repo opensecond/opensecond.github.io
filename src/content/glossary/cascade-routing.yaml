@@ -1,0 +1,16 @@
+title: Cascade routing
+pillars:
+  - cognition
+short_intuition: Running a cheap, fast Stage 2a scorer first and waking a heavier Stage 2b model only when the top-1/top-2 probability margin is too tight to decide safely.
+real_life_example: In `#Main` dispatch, a quick follow-up gets a crisp centroid match (`deep_calls = 0`), while an ambiguous multi-step request drops below the `0.25` margin threshold and escalates to the deeper Stage 2b scorer (`deep_calls = 1`).
+full_explanation: |-
+  Running a large generative model on every message wastes latency and compute on routine traffic. Frugal cascading routers (FrugalGPT, HybridLLM, RouteLLM) solve the Pareto trade-off by composing tiers: deterministic rules first, fast prototype vectors next, and heavier models only on the uncertain tail.
+
+  In `opensecond-route`, `CascadeScorer<S1, S2>` executes `fast` strictly inside `&Admissible<A>`. When `admissible.len() > 1` and either `top2_margin < escalate_below_margin` or `forced_syntax_fraction > max_fast_syntax_fraction`, it invokes `deep` and marks `escalated_to_deep = true` on the resulting `ScoreDistribution`.
+related:
+  - risk-coverage-cascade
+  - decision-token-logprob-margin
+  - compute-policy
+  - hexagonal-port
+modules:
+  - cognition/route

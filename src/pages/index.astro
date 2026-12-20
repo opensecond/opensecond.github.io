@@ -77,8 +77,9 @@ const explainerCount = pillars.reduce((n, p) => n + p.modules.length, 0);
         once, in order, under a lease, without handing the ingest loop any authority to act.
       </li>
       <li>
-        <strong>Cognition</strong> decides what those signals mean: whether to wake, what a message claims, which entity
-        it names, what is now believed and since when, and what belongs in the next model call.
+        <strong>Cognition</strong> decides what those signals mean: whether to wake, what a message claims, where it
+        may safely route across destinations and compute tiers, which entity it names, what is now believed and since
+        when, and what belongs in the next model call.
       </li>
       <li>
         <strong>Runtime</strong> is the ground both stand on: who each machine is, what it may do, how its work survives
