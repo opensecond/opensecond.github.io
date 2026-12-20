@@ -186,6 +186,29 @@ Repeated identical corrections on a `pattern_key` trigger a `RulePromotionPropos
 
 ---
 
+## 6. Agent routing & the three-tier adaptive cascade
+
+The same kernel also routes a request straight to **one teammate inside one Space** (a bill-dispute agent, an invoice chaser) through `CascadedScorer`, spending only the compute the request needs and never more than the host-reported `HardwareBudget`.
+
+**Walls before any model.** `AgentRoster::in_space` never turns an agent of another Space into a candidate, then Stage 0 mints `Admissible<A>` from what is left. A directly addressed agent goes through `AgentRoster::target`: it is either routed with a private-constructor `AgentTarget` proof or refused (`CrossSpace`, `Privacy`), never silently rerouted. Stage 1 rules, including learned bindings, run next.
+
+| Rung | Runs when | What it is |
+| --- | --- | --- |
+| **Tier 0** `MicroCpuEmbed` | it fits the budget | a 15–35 MB static or INT8 CPU embedder behind a `QueryEncoder` port; the kernel does the cosine scoring (exact INT8 cosine included) against pre-encoded agent prototypes, then the conformal gate |
+| **Tier 1** `LocalNeuralCascade` | Tier 0 abstained or could not run, and the device is not in low-power mode | a larger local embedder (for example EmbeddingGemma-300M) re-scores the request |
+| **Tier 1 tie-breaker** | **only** when the latest `SplitConformalGate` verdict is an ambiguous multi-element set | a small local language model ranks just the members of that set |
+| **Tier 2** `LowResourceFallback` | nothing local committed | paired device, cloud triage, or ask once, in that order |
+
+**Tier 2 is gated by the trust lattice, not by a flag check.**
+
+1. `PairedDeviceHandoff`: an online, owner-owned, end-to-end encrypted paired device whose owner is a reader of the request, used when this device could not run Tier 1 itself.
+2. `CloudFastTriage`: carries a `CloudTriageTicket` with private fields and no `Deserialize`. Its only constructor refuses every label where `is_local_only()` holds ($\neg\,\texttt{cloud\_allowed} \lor \texttt{secrecy} = \texttt{PersonalPrivate}$) and checks the strict lattice with no declassification grant. A local-only request cannot reach cloud triage, even with an adversarial grant or a mislabeled `cloud_allowed: true` on personal data.
+3. `FailClosedAskOnce`: an `AskOncePrompt` with only the in-Space, label-cleared options and the chat (or sender) key. `prompt.learn(pick)` accepts only an offered agent and returns a `LearnedBinding`; saved as a `Force` rule whose id is derived from Space, trust scope and key, it resolves the **very next message** in Stage 1 with zero model calls, and learning again replaces rather than duplicates.
+
+The crate's `tests/cascade.rs` checks each rung, plus a 2,000-trial adversarial sweep (random labels, grants, budgets, devices, and forcing rules) in which no local-only request reaches cloud triage and no agent from another Space is ever offered or routed.
+
+---
+
 ## Biological parallel: Thalamus & TRN
 
 The brain never broadcasts raw sensory input to every cortical region simultaneously. It gates and dispatches through a central relay whose shape mirrors `opensecond-route`:
@@ -214,4 +237,5 @@ The brain never broadcasts raw sensory input to every cortical region simultaneo
 - **Label fidelity:** Stage 0 enforces the `TrustLabel` and `SinkClearance` supplied by the host. Mislabeling a private message as `cloud_allowed: true` defeats non-interference upstream of this crate.
 - **Prototype coverage:** `CentroidScorer` is only as sharp as the host's embeddings and prototype vectors; actions without prototypes fall back to `missing_prototype_score`.
 - **Single-choice decisions:** `DecisionEngine` commits at most one action per call. Multi-destination fan-out belongs in the caller (by calling the router per track or inspecting `conformal_set`).
+- **Host-reported resources:** `HardwareBudget` and `PairedDevice` state are whatever the host reports for this call; the kernel trusts them, so a host that overstates free memory only wastes compute, but one that misreports device ownership weakens the handoff check.
 - **Host-owned state:** no built-in database exists; hosts serialize `TrustLattice`, `SplitConformalGate`, `BanditCalibrator`, and `DecisionTrace` directly.
