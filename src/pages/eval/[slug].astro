@@ -1,0 +1,218 @@
+---
+import Base from '../../layouts/Base.astro';
+import { BENCHMARKS, type BenchmarkMeta } from '../../data/eval/benchmarks';
+import { BASELINE_RUN, EVAL_RUNS, LATEST_RUN } from '../../data/eval/runs';
+
+export function getStaticPaths() {
+  return BENCHMARKS.map((benchmark) => ({
+    params: { slug: benchmark.slug },
+    props: { benchmark },
+  }));
+}
+
+interface Props {
+  benchmark: BenchmarkMeta;
+}
+
+const { benchmark } = Astro.props;
+const latest = LATEST_RUN.scores[benchmark.id];
+const baseline = BASELINE_RUN.scores[benchmark.id];
+const delta = Math.round((latest.standalone - baseline.standalone) * 10) / 10;
+---
+
+<Base
+  title={`${benchmark.name} · OpenSecond Eval`}
+  description={benchmark.plainJob}
+  wide
+>
+  <section class="intro">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href="/">OpenSecond</a>
+      <span aria-hidden="true">/</span>
+      <a href="/eval/">Eval</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">{benchmark.shortName}</span>
+    </nav>
+    <p class="eyebrow">{benchmark.tier} · {benchmark.usefulness} · {benchmark.questionsLabel}</p>
+    <h1>{benchmark.name}</h1>
+    <p class="lede">{benchmark.plainJob}</p>
+    <p class="muted">
+      Dataset: <a href={benchmark.sourceUrl}>{benchmark.sourceLabel}</a> · Scale: {benchmark.scaleLabel} ·
+      <a href="/eval/">← Back to all 11 exams</a>
+    </p>
+  </section>
+
+  {benchmark.caveat && (
+    <div class="exam-caveat">
+      <strong>Honest Disclosure / Caveat:</strong> {benchmark.caveat}
+    </div>
+  )}
+
+  <section class="exam-grid">
+    <article class="exam-card">
+      <h2>Why This Exam Matters</h2>
+      <p>{benchmark.whyUseful}</p>
+      <p class="muted"><strong>What it catches:</strong> {benchmark.whatItCatches}</p>
+    </article>
+
+    <article class="exam-card">
+      <h2>Real-World Scenario</h2>
+      <div class="exam-dialogue">
+        <div><strong>User:</strong> {benchmark.realWorldExample.userAction}</div>
+        <div><strong>Weak memory:</strong> {benchmark.realWorldExample.badMemory}</div>
+        <div><strong>Target memory:</strong> {benchmark.realWorldExample.greatMemory}</div>
+      </div>
+      <p class="muted" style="font-size:0.86rem;margin-bottom:0;">
+        <strong>World #1 Target (Separate QA Axis):</strong> {benchmark.sotaTarget} — {benchmark.sotaHolder}. {benchmark.sotaMetricNote}
+      </p>
+    </article>
+  </section>
+
+  <section style="margin-top:2rem;">
+    <h2>Run-Over-Run Progression (nDCG@10 × 100)</h2>
+    <div class="table-wrap">
+      <table class="detail-table">
+        <thead>
+          <tr>
+            <th>Run</th>
+            <th>Commit</th>
+            <th>Standalone</th>
+            <th>Hybrid AI</th>
+            <th>Ensemble</th>
+            <th>BM25</th>
+            <th>Recency</th>
+            <th>p95 Latency</th>
+            <th>Compression</th>
+            <th>Holm Verdict</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            EVAL_RUNS.map((r) => {
+              const s = r.scores[benchmark.id];
+              return (
+                <tr>
+                  <td><strong>{r.runId}</strong> <span class="muted">({r.date})</span></td>
+                  <td><code>{r.commit}</code></td>
+                  <td><strong>{s.standalone.toFixed(1)}</strong></td>
+                  <td>{typeof s.hybrid === 'number' ? <strong>{s.hybrid.toFixed(1)}</strong> : '—'}</td>
+                  <td>{s.ensemble.toFixed(1)}</td>
+                  <td class="muted">{s.bm25.toFixed(1)}</td>
+                  <td class="muted">{s.recency.toFixed(1)}</td>
+                  <td>{s.p95Ms} ms</td>
+                  <td>{s.compression}</td>
+                  <td><code>{s.holmVerdict}</code></td>
+                </tr>
+              );
+            })
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="muted" style="font-size:0.9rem;margin-top:0.65rem;">
+      <strong>Run 1 → Run 2 standalone change:</strong> {delta > 0 ? `+${delta.toFixed(1)}` : delta.toFixed(1)} points.
+      {latest.abstention && <> · <strong>Abstention:</strong> {latest.abstention}</>}
+      {latest.privacy && <> · <strong>Privacy / Safety:</strong> {latest.privacy}</>}
+    </p>
+  </section>
+
+  <section style="margin-top:2rem;">
+    <h2>Category Breakdown ({LATEST_RUN.runId} · <code>{LATEST_RUN.commit}</code>)</h2>
+    <div class="table-wrap">
+      <table class="detail-table">
+        <thead>
+          <tr>
+            <th>Category / Slice</th>
+            <th>Questions</th>
+            <th>nDCG@10 (0–100)</th>
+            <th>Recall@5 (%)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            latest.categories.map((cat) => (
+              <tr>
+                <td><code>{cat.name}</code></td>
+                <td>{cat.questions}</td>
+                <td><strong>{cat.ndcg10.toFixed(1)}</strong></td>
+                <td>{cat.r5.toFixed(1)}%</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .exam-caveat {
+    margin: 1rem 0 1.5rem;
+    padding: 0.8rem 1rem;
+    background: var(--danger-soft);
+    border-left: 3px solid var(--danger);
+    border-radius: 0 6px 6px 0;
+    font-size: 0.92rem;
+  }
+  .exam-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin-top: 1.25rem;
+  }
+  @media (max-width: 720px) {
+    .exam-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .exam-card {
+    padding: 1.15rem 1.25rem;
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .exam-card h2 {
+    margin-top: 0;
+    font-size: 1.1rem;
+  }
+  .exam-dialogue {
+    padding: 0.7rem 0.85rem;
+    border-left: 3px solid var(--border-strong);
+    background: var(--bg-soft);
+    border-radius: 0 6px 6px 0;
+    font-size: 0.88rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin-bottom: 0.75rem;
+  }
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-raised);
+  }
+  .detail-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .detail-table th {
+    text-align: left;
+    padding: 0.7rem;
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    background: var(--bg-soft);
+    border-bottom: 1px solid var(--border-strong);
+  }
+  .detail-table td {
+    padding: 0.7rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .detail-table tr:last-child td {
+    border-bottom: none;
+  }
+</style>

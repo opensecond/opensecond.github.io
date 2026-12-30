@@ -6,6 +6,8 @@ import { SITE, PILLAR_ORDER } from '../consts';
 import { PILLARS } from '../data/pillars';
 import { modulesOf } from '../lib/modules';
 import { getSortedGlossary } from '../lib/glossary';
+import { BENCHMARKS } from '../data/eval/benchmarks';
+import { LATEST_RUN } from '../data/eval/runs';
 
 const pillars = await Promise.all(
   PILLAR_ORDER.map(async (id) => ({ pillar: PILLARS[id], modules: await modulesOf(id) })),
@@ -26,11 +28,13 @@ const explainerCount = pillars.reduce((n, p) => n + p.modules.length, 0);
     </p>
     <p class="hero-links">
       <a class="button" href={SITE.main}>opensecond/opensecond on GitHub</a>
+      <a class="button button-quiet" href="/eval/">Memory Eval · {BENCHMARKS.length} exams</a>
       <a class="button button-quiet" href="/glossary/">Glossary · {termCount} terms</a>
     </p>
     <dl class="hero-stats">
       <div><dt>Pillars</dt><dd>3</dd></div>
       <div><dt>Explainers</dt><dd>{explainerCount}</dd></div>
+      <div><dt>Eval questions</dt><dd>{LATEST_RUN.totalUniqueQuestions.toLocaleString()}</dd></div>
       <div><dt>Glossary terms</dt><dd>{termCount}</dd></div>
     </dl>
   </section>
@@ -68,6 +72,25 @@ const explainerCount = pillars.reduce((n, p) => n + p.modules.length, 0);
       </section>
     ))
   }
+
+  <section class="pillar-section" id="eval">
+    <div class="section-head">
+      <h2 class="section-title">
+        <a href="/eval/">Eval · Memory Benchmarks</a>
+      </h2>
+      <a class="section-more" href="https://github.com/opensecond/eval">
+        opensecond/eval →
+      </a>
+    </div>
+    <p class="muted section-lede">
+      How well does OpenSecond actually remember? Public, reproducible scores across {BENCHMARKS.length} benchmark
+      families ({LATEST_RUN.totalUniqueQuestions.toLocaleString()} unique questions, commit <code>{LATEST_RUN.commit}</code>)
+      with neutral BM25 &amp; recency baselines, Holm-Bonferroni gating, and explicit safety &amp; abstention breakouts.
+    </p>
+    <p>
+      <a class="button button-quiet" href="/eval/">Open the live 11-exam scoreboard →</a>
+    </p>
+  </section>
 
   <section class="pillar-section">
     <h2 class="section-title">How the pillars fit</h2>

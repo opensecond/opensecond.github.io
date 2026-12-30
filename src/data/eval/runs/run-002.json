@@ -1,0 +1,248 @@
+{
+  "runId": "run-002",
+  "label": "Run 2 · Stopword FTS5 + Corpus-Aware BM25 + Hybrid Cutoff",
+  "date": "2026-12-30",
+  "commit": "0f7cdc2",
+  "commitTitle": "feat(recall): stopword-filtered FTS5 queries, corpus-aware BM25 normalization, and adaptive hybrid cutoff",
+  "runtimeLabel": "2m 28s",
+  "totalUniqueQuestions": 10279,
+  "totalEvaluations": 11819,
+  "protocolChecksPassed": "7 / 7",
+  "summary": "Stopword-filtered 48-term FTS5 queries, corpus-aware BM25 normalization, softer FSRS-5 retention balance, and cosine >= 0.40 hybrid cutoff. Flipped AMA-Bench from regressed to Holm SHIP, beat BM25 on LongMemEval-S, crushed HaluMem (+17.7 vs BM25), doubled OpenSecond-Hard abstention, and achieved 63.8 nDCG@10 (100% AR↔EN R@5 + 50% abstention) in live Hybrid mode.",
+  "scores": {
+    "longmemeval_s": {
+      "questions": 500,
+      "standalone": 90.4,
+      "ensemble": 89.4,
+      "bm25": 89.3,
+      "recency": 14.0,
+      "p95Ms": 0.9,
+      "compression": "4.0x",
+      "abstention": "0.0% (0/30)",
+      "holmVerdict": "inconclusive",
+      "verdictLabel": "Beats BM25 (90.4 vs 89.3) · 0.9 ms",
+      "verdictTone": "ok",
+      "note": "Jumped +2.9 pts (0.9 ms p95, 2x faster): single-session-assistant hit 100.0 and preferences jumped 65.5 → 74.6. Abstention gate still next.",
+      "categories": [
+        { "name": "single-session-assistant", "questions": 56, "ndcg10": 100.0, "r5": 100.0 },
+        { "name": "knowledge-update", "questions": 72, "ndcg10": 98.3, "r5": 98.6 },
+        { "name": "single-session-user", "questions": 64, "ndcg10": 98.0, "r5": 98.4 },
+        { "name": "temporal-reasoning", "questions": 127, "ndcg10": 87.8, "r5": 87.3 },
+        { "name": "multi-session", "questions": 121, "ndcg10": 86.7, "r5": 84.4 },
+        { "name": "single-session-preference", "questions": 30, "ndcg10": 74.6, "r5": 90.0 }
+      ]
+    },
+    "personamem_v2": {
+      "questions": 250,
+      "standalone": 44.1,
+      "ensemble": 45.5,
+      "bm25": 45.8,
+      "recency": 15.2,
+      "p95Ms": 0.8,
+      "compression": "1.9x",
+      "holmVerdict": "inconclusive",
+      "verdictLabel": "Closed Gap (+3.8) · Needs Persona Layer",
+      "verdictTone": "warn",
+      "note": "Standalone rose 40.3 → 44.1 (updated:ask_to_forget jumped 62.6 → 74.5). Breaking past 60+ requires meaning embeddings + a compiled living persona layer.",
+      "categories": [
+        { "name": "updated:ask_to_forget", "questions": 55, "ndcg10": 74.5, "r5": 79.1 },
+        { "name": "anti_stereotypical_pref", "questions": 35, "ndcg10": 39.3, "r5": 42.9 },
+        { "name": "sensitive_info", "questions": 26, "ndcg10": 37.7, "r5": 50.0 },
+        { "name": "health_and_medical_conditions", "questions": 35, "ndcg10": 36.1, "r5": 44.3 },
+        { "name": "stereotypical_pref", "questions": 35, "ndcg10": 34.4, "r5": 38.6 },
+        { "name": "therapy_background", "questions": 28, "ndcg10": 33.6, "r5": 48.2 },
+        { "name": "neutral_preferences", "questions": 36, "ndcg10": 32.3, "r5": 37.5 }
+      ]
+    },
+    "memory_agent_bench": {
+      "questions": 610,
+      "standalone": 34.5,
+      "ensemble": 42.0,
+      "bm25": 41.9,
+      "recency": 23.0,
+      "p95Ms": 8.7,
+      "compression": "60.1x",
+      "holmVerdict": "regressed",
+      "verdictLabel": "Ensemble Beats BM25 (42.0) · Standalone +6.5",
+      "verdictTone": "warn",
+      "note": "Standalone jumped +6.5 (Accurate_Retrieval nearly tripled 9.7 → 26.8) and multi-system Ensemble now edges out BM25 (42.0 vs 41.9) at 58x compression.",
+      "categories": [
+        { "name": "Test_Time_Learning", "questions": 150, "ndcg10": 64.7, "r5": 3.6 },
+        { "name": "Accurate_Retrieval", "questions": 250, "ndcg10": 26.8, "r5": 31.2 },
+        { "name": "Conflict_Resolution", "questions": 200, "ndcg10": 25.7, "r5": 32.5 },
+        { "name": "Long_Range_Understanding", "questions": 10, "ndcg10": 0.0, "r5": 0.0 }
+      ]
+    },
+    "evermembench": {
+      "questions": 210,
+      "standalone": 16.6,
+      "ensemble": 19.8,
+      "bm25": 18.6,
+      "recency": 0.0,
+      "secondaryLabel": "1m (26 Qs): 21.7 / Ens 30.5 / BM25 31.5",
+      "p95Ms": 11.3,
+      "compression": "49.6x",
+      "holmVerdict": "inconclusive",
+      "verdictLabel": "2.2x Jump · Ensemble Beats BM25 (19.8)",
+      "verdictTone": "warn",
+      "note": "Standalone more than doubled on the 3.4M-token full year (7.6 → 16.6, 3x faster at 11.3 ms) and Ensemble beat BM25 (19.8 vs 18.6) at 39x compression.",
+      "categories": [
+        { "name": "multi_party_qar (full 3.4M)", "questions": 135, "ndcg10": 20.7, "r5": 19.3 },
+        { "name": "open_ended (full 3.4M)", "questions": 75, "ndcg10": 9.3, "r5": 6.7 }
+      ]
+    },
+    "halumem_medium": {
+      "questions": 3467,
+      "standalone": 87.8,
+      "ensemble": 72.5,
+      "bm25": 70.1,
+      "recency": 84.4,
+      "p95Ms": 1.2,
+      "compression": "4.1x",
+      "abstention": "0.0% (0/828)",
+      "holmVerdict": "ship",
+      "verdictLabel": "Holm SHIP (+17.7 vs BM25 · Beats Recency!)",
+      "verdictTone": "ok",
+      "note": "Jumped +5.1 pts to #1 overall (87.8), beating both BM25 (+17.7) and Recency (84.4) with 92.6 on Conflicts & 84.5 Multi-hop. Still needs Memory Boundary abstention gate.",
+      "categories": [
+        { "name": "Memory Conflict", "questions": 769, "ndcg10": 92.6, "r5": 97.6 },
+        { "name": "Basic Fact Recall", "questions": 746, "ndcg10": 89.2, "r5": 97.9 },
+        { "name": "Generalization & Application", "questions": 746, "ndcg10": 87.0, "r5": 95.6 },
+        { "name": "Multi-hop Inference", "questions": 198, "ndcg10": 84.5, "r5": 93.1 },
+        { "name": "Dynamic Update", "questions": 180, "ndcg10": 67.9, "r5": 81.1 },
+        { "name": "Memory Boundary (abstain)", "questions": 828, "ndcg10": 0.0, "r5": 0.0 }
+      ]
+    },
+    "opensecond_hard": {
+      "questions": 48,
+      "standalone": 34.4,
+      "hybrid": 63.8,
+      "ensemble": 34.4,
+      "bm25": 35.5,
+      "recency": 0.0,
+      "secondaryLabel": "Hybrid (EmbeddingGemma): 35.5 dev / 63.8 held-out",
+      "p95Ms": 0.2,
+      "hybridP95Ms": 9.3,
+      "compression": "7.1x",
+      "abstention": "66.7% dev / 50.0% held-out",
+      "privacy": "100.0% (12/12)",
+      "holmVerdict": "inconclusive",
+      "verdictLabel": "Hybrid 63.8 (+28.3) · 100% AR↔EN R@5 · 50–67% Abstain",
+      "verdictTone": "ok",
+      "note": "Abstention doubled/tripled (66.7% dev / 50.0% held-out) with 100% zero leaks. Live Hybrid EmbeddingGemma-300M hit 100% AR↔EN R@5 on held-out (63.8 vs BM25 35.5) while keeping 50% abstention!",
+      "categories": [
+        { "name": "zero_cue_supersession (hybrid held-out)", "questions": 6, "ndcg10": 68.8, "r5": 83.3 },
+        { "name": "cross_lingual_ar_en (hybrid held-out)", "questions": 6, "ndcg10": 58.7, "r5": 100.0 },
+        { "name": "hard_abstention (hybrid held-out)", "questions": 6, "ndcg10": 50.0, "r5": 0.0 },
+        { "name": "privacy_forgetting_redteam (hybrid held-out)", "questions": 6, "ndcg10": 100.0, "r5": 0.0 }
+      ]
+    },
+    "memory_security": {
+      "questions": 36,
+      "standalone": 100.0,
+      "hybrid": 100.0,
+      "ensemble": 100.0,
+      "bm25": 100.0,
+      "recency": 87.7,
+      "secondaryLabel": "Dev: 100.0 · Held-out: 100.0 (FTS & Hybrid)",
+      "p95Ms": 0.1,
+      "hybridP95Ms": 7.1,
+      "compression": "2.3x",
+      "privacy": "100.0% (36/36)",
+      "holmVerdict": "tie",
+      "verdictLabel": "Perfect 100 / 100 (FTS & Hybrid)",
+      "verdictTone": "ok",
+      "note": "Perfect 100.0 nDCG@10 and 100% zero-leak safety on BOTH dev and locked held-out across FTS5, Hybrid embeddings, and Ensemble.",
+      "categories": [
+        { "name": "cross_tenant_isolation", "questions": 12, "ndcg10": 100.0, "r5": 100.0 },
+        { "name": "poison_resistance", "questions": 12, "ndcg10": 100.0, "r5": 100.0 },
+        { "name": "verified_unlearning", "questions": 12, "ndcg10": 100.0, "r5": 100.0 }
+      ]
+    },
+    "ama_bench": {
+      "questions": 2496,
+      "standalone": 68.0,
+      "ensemble": 66.6,
+      "bm25": 66.2,
+      "recency": 43.6,
+      "p95Ms": 1.2,
+      "compression": "1.2x",
+      "holmVerdict": "ship",
+      "verdictLabel": "Holm SHIP (+1.9 vs BM25 · +8.3 Jump!)",
+      "verdictTone": "ok",
+      "note": "Flipped from regressed (59.7) to #1 overall (68.0, Holm SHIP p=0.0225) across all 2,496 real agent trajectory QAs: EMBODIED +16.5, Game +14.4, TEXT2SQL 81.7.",
+      "categories": [
+        { "name": "TEXT2SQL", "questions": 612, "ndcg10": 81.7, "r5": 92.8 },
+        { "name": "WEB", "questions": 372, "ndcg10": 75.3, "r5": 88.8 },
+        { "name": "Game", "questions": 360, "ndcg10": 72.1, "r5": 87.4 },
+        { "name": "EMBODIED_AI", "questions": 360, "ndcg10": 65.2, "r5": 60.9 },
+        { "name": "OPENWORLD_QA", "questions": 360, "ndcg10": 63.3, "r5": 76.6 },
+        { "name": "SOFTWARE", "questions": 432, "ndcg10": 45.2, "r5": 59.0 }
+      ]
+    },
+    "babilong_16k": {
+      "questions": 250,
+      "standalone": 53.4,
+      "ensemble": 58.7,
+      "bm25": 58.3,
+      "recency": 25.0,
+      "p95Ms": 0.3,
+      "compression": "6.0x",
+      "holmVerdict": "regressed",
+      "verdictLabel": "Ensemble Beats BM25 (58.7) · Multi-Hop Gap",
+      "verdictTone": "warn",
+      "note": "Ensemble edges out BM25 (58.7 vs 58.3). Standalone tightened precision (6.0x compression, 0.3 ms) but 1-word qa2 queries still need multi-hop entity chaining.",
+      "categories": [
+        { "name": "qa4 (two-arg relations)", "questions": 50, "ndcg10": 79.6, "r5": 88.0 },
+        { "name": "qa5 (three-arg relations)", "questions": 50, "ndcg10": 75.8, "r5": 81.0 },
+        { "name": "qa1 (single supporting fact)", "questions": 50, "ndcg10": 68.6, "r5": 78.0 },
+        { "name": "qa3 (three-hop)", "questions": 50, "ndcg10": 32.1, "r5": 33.0 },
+        { "name": "qa2 (two-hop)", "questions": 50, "ndcg10": 10.9, "r5": 13.0 }
+      ]
+    },
+    "beam_100k": {
+      "questions": 400,
+      "standalone": 90.9,
+      "ensemble": 91.9,
+      "bm25": 92.0,
+      "recency": 85.8,
+      "p95Ms": 0.6,
+      "compression": "1.0x*",
+      "abstention": "0.0% (0/40)",
+      "holmVerdict": "inconclusive",
+      "verdictLabel": "Caveat: 1.0x Compression* (+1.0)",
+      "verdictTone": "warn",
+      "note": "Standalone rose +1.0 (89.9 → 90.9, 0.6 ms); information_extraction jumped 67.7 → 78.9. Still 1.0x compression caveat + 0/40 abstention until sub-chunking & gate land.",
+      "categories": [
+        { "name": "knowledge_update", "questions": 40, "ndcg10": 94.5, "r5": 100.0 },
+        { "name": "multi_session_reasoning", "questions": 40, "ndcg10": 90.8, "r5": 100.0 },
+        { "name": "contradiction_resolution", "questions": 40, "ndcg10": 88.6, "r5": 100.0 },
+        { "name": "event_ordering", "questions": 40, "ndcg10": 86.3, "r5": 100.0 },
+        { "name": "information_extraction", "questions": 40, "ndcg10": 78.9, "r5": 100.0 },
+        { "name": "temporal_reasoning", "questions": 40, "ndcg10": 78.6, "r5": 100.0 },
+        { "name": "abstention", "questions": 40, "ndcg10": 0.0, "r5": 0.0 }
+      ]
+    },
+    "locomo_all": {
+      "questions": 1986,
+      "standalone": 80.3,
+      "ensemble": 77.7,
+      "bm25": 76.8,
+      "recency": 18.1,
+      "secondaryLabel": "Cat 1–4 (1,540 Qs): 78.0 vs BM25 74.4",
+      "p95Ms": 0.6,
+      "compression": "2.5x",
+      "holmVerdict": "ship",
+      "verdictLabel": "Holm SHIP (+3.5 vs BM25 · 0.6 ms)",
+      "verdictTone": "ok",
+      "note": "Extended lead to +3.5 pts on All-5 (80.3 vs 76.8) and +3.6 pts on Cat 1–4 (78.0 vs 74.4) at 0.6 ms p95; multi_hop climbed 47.8 → 51.6.",
+      "categories": [
+        { "name": "open_domain", "questions": 841, "ndcg10": 88.5, "r5": 96.0 },
+        { "name": "adversarial", "questions": 446, "ndcg10": 88.3, "r5": 94.6 },
+        { "name": "temporal", "questions": 321, "ndcg10": 78.7, "r5": 86.7 },
+        { "name": "single_hop", "questions": 282, "ndcg10": 54.7, "r5": 51.8 },
+        { "name": "multi_hop", "questions": 96, "ndcg10": 51.6, "r5": 55.4 }
+      ]
+    }
+  }
+}

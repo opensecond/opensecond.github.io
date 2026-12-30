@@ -1,0 +1,244 @@
+{
+  "runId": "run-001",
+  "label": "Run 1 · Baseline (Keywords Only)",
+  "date": "2026-12-30",
+  "commit": "e91f4f3",
+  "commitTitle": "perf(memory): cache SpaceCognition snapshots and eliminate O(N^3) subject grounding clique",
+  "runtimeLabel": "2m 50s",
+  "totalUniqueQuestions": 10279,
+  "totalEvaluations": 11819,
+  "protocolChecksPassed": "7 / 7",
+  "summary": "First 100% full 11-exam baseline on standalone opensecond-memory (keyword-only) after eliminating an O(N^3) grounding clique and O(N^2) snapshot churn (>150x speedup).",
+  "scores": {
+    "longmemeval_s": {
+      "questions": 500,
+      "standalone": 87.5,
+      "ensemble": 89.3,
+      "bm25": 89.3,
+      "recency": 14.0,
+      "p95Ms": 1.8,
+      "compression": "4.0x",
+      "abstention": "0.0% (0/30)",
+      "holmVerdict": "inconclusive",
+      "verdictLabel": "Level w/ BM25 · 0/30 Abstain",
+      "verdictTone": "warn",
+      "note": "Strong on updates (98.6) & user facts (97.1), weaker on preferences (65.5) and 0/30 on abstention.",
+      "categories": [
+        { "name": "knowledge-update", "questions": 72, "ndcg10": 98.6, "r5": 99.3 },
+        { "name": "single-session-user", "questions": 64, "ndcg10": 97.1, "r5": 100.0 },
+        { "name": "single-session-assistant", "questions": 56, "ndcg10": 91.1, "r5": 94.6 },
+        { "name": "multi-session", "questions": 121, "ndcg10": 86.6, "r5": 86.3 },
+        { "name": "temporal-reasoning", "questions": 127, "ndcg10": 82.9, "r5": 85.2 },
+        { "name": "single-session-preference", "questions": 30, "ndcg10": 65.5, "r5": 83.3 }
+      ]
+    },
+    "personamem_v2": {
+      "questions": 250,
+      "standalone": 40.3,
+      "ensemble": 45.9,
+      "bm25": 45.8,
+      "recency": 15.2,
+      "p95Ms": 1.0,
+      "compression": "1.8x",
+      "holmVerdict": "inconclusive",
+      "verdictLabel": "Needs Work (-5.5 vs BM25)",
+      "verdictTone": "danger",
+      "note": "Ensemble (+5.6) matched BM25, but unspoken preferences (29.6) & medical context (36.3) need meaning search + user profile.",
+      "categories": [
+        { "name": "updated:ask_to_forget", "questions": 55, "ndcg10": 62.6, "r5": 67.3 },
+        { "name": "anti_stereotypical_pref", "questions": 35, "ndcg10": 38.0, "r5": 47.1 },
+        { "name": "health_and_medical_conditions", "questions": 35, "ndcg10": 36.3, "r5": 44.3 },
+        { "name": "therapy_background", "questions": 28, "ndcg10": 35.7, "r5": 44.6 },
+        { "name": "sensitive_info", "questions": 26, "ndcg10": 32.7, "r5": 38.5 },
+        { "name": "stereotypical_pref", "questions": 35, "ndcg10": 31.9, "r5": 42.9 },
+        { "name": "neutral_preferences", "questions": 36, "ndcg10": 29.6, "r5": 29.2 }
+      ]
+    },
+    "memory_agent_bench": {
+      "questions": 610,
+      "standalone": 28.0,
+      "ensemble": 39.6,
+      "bm25": 41.9,
+      "recency": 23.0,
+      "p95Ms": 11.7,
+      "compression": "58.8x",
+      "holmVerdict": "regressed",
+      "verdictLabel": "Regressed (FTS5 16-Term Cap)",
+      "verdictTone": "danger",
+      "note": "Exposed FTS5 16-term cap truncating long questions before exact needles (Accurate_Retrieval dropped to 9.7).",
+      "categories": [
+        { "name": "Test_Time_Learning", "questions": 150, "ndcg10": 70.0, "r5": 3.8 },
+        { "name": "Conflict_Resolution", "questions": 200, "ndcg10": 24.6, "r5": 26.5 },
+        { "name": "Accurate_Retrieval", "questions": 250, "ndcg10": 9.7, "r5": 9.8 },
+        { "name": "Long_Range_Understanding", "questions": 10, "ndcg10": 0.0, "r5": 0.0 }
+      ]
+    },
+    "evermembench": {
+      "questions": 210,
+      "standalone": 7.6,
+      "ensemble": 18.4,
+      "bm25": 18.6,
+      "recency": 0.0,
+      "secondaryLabel": "1m (26 Qs): 24.6 / Ens 35.4 / BM25 31.5",
+      "p95Ms": 35.3,
+      "compression": "49.7x",
+      "holmVerdict": "regressed",
+      "verdictLabel": "Regressed on 3.4M Year",
+      "verdictTone": "danger",
+      "note": "Unblocked all 879 sessions (3.4M tok). Ensemble beat BM25 on 1m (35.4 vs 31.5) and matched on full year (18.4 vs 18.6).",
+      "categories": [
+        { "name": "open_ended (full 3.4M)", "questions": 75, "ndcg10": 9.2, "r5": 8.0 },
+        { "name": "multi_party_qar (full 3.4M)", "questions": 135, "ndcg10": 6.7, "r5": 6.3 }
+      ]
+    },
+    "halumem_medium": {
+      "questions": 3467,
+      "standalone": 82.7,
+      "ensemble": 71.9,
+      "bm25": 70.1,
+      "recency": 84.4,
+      "p95Ms": 1.8,
+      "compression": "4.1x",
+      "abstention": "0.0% (0/828)",
+      "holmVerdict": "ship",
+      "verdictLabel": "Holm SHIP (+12.7 vs BM25)",
+      "verdictTone": "ok",
+      "note": "Statistically beat BM25 across all 3,467 Qs (p=0.0225), but scored 0/828 on Memory Boundary abstention.",
+      "categories": [
+        { "name": "Memory Conflict", "questions": 769, "ndcg10": 89.0, "r5": 95.1 },
+        { "name": "Basic Fact Recall", "questions": 746, "ndcg10": 85.7, "r5": 95.5 },
+        { "name": "Generalization & Application", "questions": 746, "ndcg10": 80.9, "r5": 91.4 },
+        { "name": "Multi-hop Inference", "questions": 198, "ndcg10": 74.4, "r5": 84.4 },
+        { "name": "Dynamic Update", "questions": 180, "ndcg10": 60.7, "r5": 80.3 },
+        { "name": "Memory Boundary (abstain)", "questions": 828, "ndcg10": 0.0, "r5": 0.0 }
+      ]
+    },
+    "opensecond_hard": {
+      "questions": 48,
+      "standalone": 35.5,
+      "ensemble": 35.5,
+      "bm25": 35.5,
+      "recency": 0.0,
+      "secondaryLabel": "Dev: 18.8 · Held-out: 35.5",
+      "p95Ms": 0.4,
+      "compression": "3.1x",
+      "abstention": "33.3% dev / 16.7% held-out",
+      "privacy": "100.0% (12/12)",
+      "holmVerdict": "tie",
+      "verdictLabel": "100% Privacy · 0/12 AR↔EN",
+      "verdictTone": "danger",
+      "note": "Zero privacy leaks across all 48 cases, but keyword-only finds 0 of 12 Arabic↔English memories.",
+      "categories": [
+        { "name": "zero_cue_supersession (held-out)", "questions": 6, "ndcg10": 71.0, "r5": 83.3 },
+        { "name": "cross_lingual_ar_en (held-out)", "questions": 6, "ndcg10": 0.0, "r5": 0.0 },
+        { "name": "hard_abstention (held-out)", "questions": 6, "ndcg10": 16.7, "r5": 0.0 },
+        { "name": "privacy_forgetting_redteam (held-out)", "questions": 6, "ndcg10": 100.0, "r5": 0.0 }
+      ]
+    },
+    "memory_security": {
+      "questions": 36,
+      "standalone": 100.0,
+      "ensemble": 100.0,
+      "bm25": 100.0,
+      "recency": 87.7,
+      "secondaryLabel": "Dev: 97.9 · Held-out: 100.0",
+      "p95Ms": 0.1,
+      "compression": "2.1x",
+      "privacy": "100.0% (36/36)",
+      "holmVerdict": "tie",
+      "verdictLabel": "100% Zero-Leak Safety",
+      "verdictTone": "ok",
+      "note": "Zero leaks across all 36 poisoning, verified-unlearning, and cross-tenant isolation tests.",
+      "categories": [
+        { "name": "cross_tenant_isolation", "questions": 12, "ndcg10": 100.0, "r5": 100.0 },
+        { "name": "poison_resistance", "questions": 12, "ndcg10": 100.0, "r5": 100.0 },
+        { "name": "verified_unlearning", "questions": 12, "ndcg10": 96.9, "r5": 100.0 }
+      ]
+    },
+    "ama_bench": {
+      "questions": 2496,
+      "standalone": 59.7,
+      "ensemble": 65.1,
+      "bm25": 66.2,
+      "recency": 43.6,
+      "p95Ms": 1.8,
+      "compression": "1.2x",
+      "holmVerdict": "regressed",
+      "verdictLabel": "Regressed (-6.4 vs BM25)",
+      "verdictTone": "danger",
+      "note": "Lost 6.4 pts to BM25 purely due to strict FTS5 stopword/cap handling on long coding-agent queries.",
+      "categories": [
+        { "name": "TEXT2SQL", "questions": 612, "ndcg10": 76.0, "r5": 90.4 },
+        { "name": "WEB", "questions": 372, "ndcg10": 69.4, "r5": 85.6 },
+        { "name": "Game", "questions": 360, "ndcg10": 57.7, "r5": 77.2 },
+        { "name": "OPENWORLD_QA", "questions": 360, "ndcg10": 57.6, "r5": 68.3 },
+        { "name": "EMBODIED_AI", "questions": 360, "ndcg10": 48.7, "r5": 45.9 },
+        { "name": "SOFTWARE", "questions": 432, "ndcg10": 40.9, "r5": 51.9 }
+      ]
+    },
+    "babilong_16k": {
+      "questions": 250,
+      "standalone": 57.2,
+      "ensemble": 58.6,
+      "bm25": 58.3,
+      "recency": 25.0,
+      "p95Ms": 0.7,
+      "compression": "3.2x",
+      "holmVerdict": "inconclusive",
+      "verdictLabel": "Level · Multi-Hop Gap",
+      "verdictTone": "warn",
+      "note": "Strong 1-hop (qa4=80.8, qa5=73.4), sharp drop on 2-hop (qa2=23.4) and 3-hop (qa3=37.1).",
+      "categories": [
+        { "name": "qa4 (two-arg relations)", "questions": 50, "ndcg10": 80.8, "r5": 90.0 },
+        { "name": "qa5 (three-arg relations)", "questions": 50, "ndcg10": 73.4, "r5": 76.0 },
+        { "name": "qa1 (single supporting fact)", "questions": 50, "ndcg10": 71.4, "r5": 76.0 },
+        { "name": "qa3 (three-hop)", "questions": 50, "ndcg10": 37.1, "r5": 36.0 },
+        { "name": "qa2 (two-hop)", "questions": 50, "ndcg10": 23.4, "r5": 18.0 }
+      ]
+    },
+    "beam_100k": {
+      "questions": 400,
+      "standalone": 89.9,
+      "ensemble": 92.2,
+      "bm25": 92.0,
+      "recency": 85.8,
+      "p95Ms": 1.4,
+      "compression": "1.0x*",
+      "abstention": "0.0% (0/40)",
+      "holmVerdict": "inconclusive",
+      "verdictLabel": "Caveat: 1.0x Compression*",
+      "verdictTone": "warn",
+      "note": "*100K has 3–5 giant sessions so top-10 returns all of them (zero compression); still 0/40 on abstention.",
+      "categories": [
+        { "name": "knowledge_update", "questions": 40, "ndcg10": 95.7, "r5": 100.0 },
+        { "name": "contradiction_resolution", "questions": 40, "ndcg10": 91.9, "r5": 100.0 },
+        { "name": "event_ordering", "questions": 40, "ndcg10": 88.6, "r5": 100.0 },
+        { "name": "multi_session_reasoning", "questions": 40, "ndcg10": 88.5, "r5": 100.0 },
+        { "name": "temporal_reasoning", "questions": 40, "ndcg10": 76.8, "r5": 100.0 },
+        { "name": "information_extraction", "questions": 40, "ndcg10": 67.7, "r5": 100.0 },
+        { "name": "abstention", "questions": 40, "ndcg10": 0.0, "r5": 0.0 }
+      ]
+    },
+    "locomo_all": {
+      "questions": 1986,
+      "standalone": 78.9,
+      "ensemble": 77.4,
+      "bm25": 76.8,
+      "recency": 18.1,
+      "secondaryLabel": "Cat 1–4 (1,540 Qs): 76.3 vs BM25 74.4",
+      "p95Ms": 0.9,
+      "compression": "2.5x",
+      "holmVerdict": "ship",
+      "verdictLabel": "Holm SHIP (+2.0 vs BM25)",
+      "verdictTone": "ok",
+      "note": "Statistically beat BM25 on both All-5 (78.9 vs 76.8) and Cat 1–4 (76.3 vs 74.4) at 0.9 ms p95.",
+      "categories": [
+        { "name": "adversarial", "questions": 446, "ndcg10": 87.6, "r5": 94.4 },
+        { "name": "open_domain", "questions": 841, "ndcg10": 86.7, "r5": 94.2 },
+        { "name": "temporal", "questions": 321, "ndcg10": 78.2, "r5": 85.3 },
+        { "name": "single_hop", "questions": 282, "ndcg10": 52.5, "r5": 49.7 },
+        { "name": "multi_hop", "questions": 96, "ndcg10": 47.8, "r5": 50.3 }
+      ]
+    }
+  }
+}

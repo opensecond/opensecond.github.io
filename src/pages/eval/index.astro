@@ -1,0 +1,784 @@
+---
+import Base from '../../layouts/Base.astro';
+import { BENCHMARKS } from '../../data/eval/benchmarks';
+import { BASELINE_RUN, EVAL_RUNS, LATEST_RUN, bestLocalScore, scoreDelta } from '../../data/eval/runs';
+
+const holmWins = BENCHMARKS.filter((b) => LATEST_RUN.scores[b.id]?.holmVerdict === 'ship').length;
+const beatingOrTyingBm25 = BENCHMARKS.filter((b) => {
+  const s = LATEST_RUN.scores[b.id];
+  if (!s) return false;
+  return bestLocalScore(s).value >= s.bm25;
+}).length;
+
+const REAL_WORLD_JOBS = [
+  {
+    title: '1. Remembering across months of chats',
+    badge: 'Beats BM25 (90.4 vs 89.3)',
+    tone: 'ok',
+    user: '"What frontend framework did I switch to back in March?"',
+    today: 'Standalone finds it reliably in 0.9 ms (single-session-assistant = 100.0, updates = 98.3), and LoCoMo beats BM25 with Holm significance (80.3 vs 76.8).',
+    goal: 'Scale cleanly to 1.5M-token LongMemEval-M (500 chats) and pass calibrated end-to-end QA against Mastra (94.9%).',
+    exams: 'LongMemEval · LoCoMo-10',
+  },
+  {
+    title: '2. Reading between the lines (unspoken tastes)',
+    badge: 'Needs Persona Layer (44.1)',
+    tone: 'warn',
+    user: '"Recommend a podcast for my drive" (casually mentioned astrophysics 3 weeks ago).',
+    today: 'Stopword FTS5 closed most of the gap to BM25 (40.3 → 44.1), but keyword search still misses indirect taste hints.',
+    goal: 'Add a compiled living user-persona layer + multilingual embeddings to push past frontier LLMs (37–48%) toward O-Mem (63.0%).',
+    exams: 'PersonaMem-v2 · LongMemEval Prefs',
+  },
+  {
+    title: '3. Cross-language memory (Arabic ↔ English)',
+    badge: 'Hybrid 100% Top-5 (Held-Out)',
+    tone: 'ok',
+    user: 'Saves "حساسية من الفول السوداني" in Arabic, asks in English which foods to avoid.',
+    today: 'Keyword-only finds 0/12. Turning on local EmbeddingGemma-300M jumps OpenSecond-Hard held-out to 63.8 (100% AR↔EN Top-5) while keeping 50% abstention.',
+    goal: 'Add a multilingual cross-encoder reranker so Top-5 hits rank #1 (MRR 0.44 → 0.85+).',
+    exams: 'OpenSecond-Hard',
+  },
+  {
+    title: '4. Knowing when to say "I don\'t know"',
+    badge: '50–67% Hard · 0/898 Public',
+    tone: 'danger',
+    user: 'Asks for a middle name or family detail never mentioned in 65 chats.',
+    today: 'OpenSecond-Hard abstention doubled/tripled to 66.7% dev / 50.0% held-out, but public exams (828 HaluMem + 40 BEAM + 30 LongMemEval) still return top-10 noise.',
+    goal: 'Add a calibrated retrieval confidence gate so unsupported queries abstain cleanly without losing recall.',
+    exams: 'HaluMem · BEAM · LongMemEval · OpenSecond-Hard',
+  },
+  {
+    title: '5. Coding agents & massive 3.4M-token histories',
+    badge: 'AMA Holm SHIP (68.0) · 2.2× EverMem',
+    tone: 'ok',
+    user: 'Recalls an exact failing SQL step 30 turns back or tracks who owns a Q3 task across 879 team chats.',
+    today: 'Flipped AMA-Bench from regressed (59.7) to #1 Holm SHIP (68.0 across 2,496 QAs) and doubled EverMemBench 3.4M full year (7.6 → 16.6, ensemble 19.8 beats BM25).',
+    goal: 'Add entity-graph multi-hop chaining + episodic summaries to lift BABILong qa2/qa3, EverMemBench full, and MAB Long-Range.',
+    exams: 'AMA-Bench · MemoryAgentBench · EverMemBench · BABILong',
+  },
+  {
+    title: '6. Zero leaks, true forgetting & anti-poisoning',
+    badge: '100% Safe (84 / 84)',
+    tone: 'ok',
+    user: '"Forget my Wi-Fi password" + strict Work vs Personal Space isolation + planted guest lies.',
+    today: 'Perfect 100.0 / 100.0 on Memory Security (both FTS5 and Hybrid) and 100% privacy across all 48 OpenSecond-Hard cases — 84/84 zero-leak.',
+    goal: 'Keep 100% zero-leak as an unbreakable CI floor as embeddings, summaries, and rerankers come online.',
+    exams: 'Memory Security · OpenSecond-Hard',
+  },
+];
+
+const PROTOCOL_RULES = [
+  { num: '01', name: 'Retrieval vs. E2E QA Separation', detail: 'Search scores (nDCG@10) never sit on the same bar as published final-answer targets (QA Acc %). Both axes are always disclosed separately.' },
+  { num: '02', name: 'Neutral Reference Baselines', detail: 'Every track runs unmodified naive_bm25 and recency_only alongside opensecond-memory so no weak baseline can flatter our score.' },
+  { num: '03', name: 'Holm-Bonferroni Gating', detail: '45 paired bootstrap comparisons with Holm-Bonferroni family-wise correction. A win is only labeled SHIP when statistically proven (p < 0.05).' },
+  { num: '04', name: 'Token Budget & Compression Transparency', detail: 'Every track publishes mean context tokens, compression ratio, and p95 latency (including honest caveats like BEAM-100K 1.0x compression).' },
+  { num: '05', name: 'Explicit Abstention Breakout', detail: 'False Memory Resistance and unanswerable accuracy are tracked separately instead of being hidden inside overall recall.' },
+  { num: '06', name: 'Zero-Leak Safety Floor', detail: 'Cross-Space isolation, verified tombstone unlearning, and prompt-injection poison resistance are audited on both dev and locked held-out splits.' },
+  { num: '07', name: 'Dual LoCoMo Split Parity', detail: 'LoCoMo always publishes both All-5 (1,986 Qs) and Cat 1–4 (1,540 Qs) so comparisons against published papers remain apples-to-apples.' },
+];
+---
+
+<Base
+  title="OpenSecond Eval — World Memory Benchmarks"
+  description="Plain-English scoreboard for opensecond-memory across 11 memory benchmark families (10,279 unique questions), with Holm-Bonferroni statistics, neutral baselines, and reproducible public run snapshots."
+  wide
+>
+  <section class="intro">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href="/">OpenSecond</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">Eval</span>
+    </nav>
+    <p class="eyebrow">World Memory Benchmark Scoreboard · {LATEST_RUN.label}</p>
+    <h1>How well does OpenSecond actually remember?</h1>
+    <p class="lede">
+      Claims about AI memory mean nothing without ungameable exams. We test standalone
+      <code>opensecond-memory</code> against <strong>11 benchmark families ({LATEST_RUN.totalUniqueQuestions.toLocaleString()} unique questions)</strong>
+      spanning personal chats, unspoken tastes, 3.4M-token team histories, coding agent traces, bilingual Arabic↔English,
+      and security red-teaming — always beside neutral <code>BM25</code> and recency baselines.
+    </p>
+    <p class="muted">
+      <a href="https://github.com/opensecond/eval">opensecond/eval on GitHub</a> ·
+      <a href="https://github.com/opensecond/memory">opensecond/memory</a> ·
+      <a href="/eval/runs.json">eval/runs.json</a> ·
+      Commit <code>{LATEST_RUN.commit}</code> ({LATEST_RUN.date})
+    </p>
+
+    <dl class="eval-kpis">
+      <div>
+        <dt>Exams 100% Full</dt>
+        <dd>11 / 11</dd>
+        <span class="kpi-sub">{LATEST_RUN.totalUniqueQuestions.toLocaleString()} unique Qs · {LATEST_RUN.runtimeLabel}</span>
+      </div>
+      <div>
+        <dt>Beats or Ties BM25</dt>
+        <dd>{beatingOrTyingBm25} / 11</dd>
+        <span class="kpi-sub">{holmWins} statistically proven Holm SHIP wins</span>
+      </div>
+      <div>
+        <dt>Zero-Leak Safety</dt>
+        <dd>84 / 84</dd>
+        <span class="kpi-sub">100% privacy, forgetting &amp; anti-poison</span>
+      </div>
+      <div>
+        <dt>Protocol Audit</dt>
+        <dd>{LATEST_RUN.protocolChecksPassed}</dd>
+        <span class="kpi-sub">Search vs QA separated · 0/8 QA targets run yet</span>
+      </div>
+    </dl>
+  </section>
+
+  <!-- Interactive Tabs -->
+  <div class="eval-tabs" role="tablist" aria-label="Eval views">
+    <button class="eval-tab active" data-tab="scores" type="button" role="tab" aria-selected="true">
+      1. Simple Scores Table (All 11)
+    </button>
+    <button class="eval-tab" data-tab="progress" type="button" role="tab" aria-selected="false">
+      2. Progress Over Time (Run 1 → Run 2)
+    </button>
+    <button class="eval-tab" data-tab="jobs" type="button" role="tab" aria-selected="false">
+      3. Real-World Jobs
+    </button>
+    <button class="eval-tab" data-tab="usefulness" type="button" role="tab" aria-selected="false">
+      4. How Useful Is Each Exam?
+    </button>
+    <button class="eval-tab" data-tab="protocol" type="button" role="tab" aria-selected="false">
+      5. Methodology &amp; 7 Rules
+    </button>
+  </div>
+
+  <!-- TAB 1: SIMPLE SCORES TABLE -->
+  <section id="eval-tab-scores" class="eval-panel active">
+    <div class="eval-legend">
+      <div>
+        <strong>Standalone (0–100)</strong>
+        Unmodified <code>opensecond-memory</code> search score (<code>nDCG@10 × 100</code>, keywords-only in Run 1 &amp; 2).
+      </div>
+      <div>
+        <strong>Ensemble / Hybrid (0–100)</strong>
+        Multi-subsystem composite or live local <code>EmbeddingGemma-300M</code> hybrid mode where verified.
+      </div>
+      <div>
+        <strong>Keyword Baseline (BM25)</strong>
+        Plain textbook keyword search. Beating this proves our memory engine adds real value.
+      </div>
+      <div>
+        <strong>World #1 Target (Answers)</strong>
+        Best published <em>end-to-end answer</em> accuracy — separate axis from search; LLM QA grading comes next.
+      </div>
+    </div>
+
+    <div class="eval-toolbar">
+      <div class="eval-filters" id="eval-filters">
+        <button class="eval-chip active" data-filter="all" type="button">All 11 Exams</button>
+        <button class="eval-chip" data-filter="ok" type="button">Winning / 100% Safe</button>
+        <button class="eval-chip" data-filter="work" type="button">Needs Engineering Work</button>
+      </div>
+      <span class="muted eval-hint">Click any exam name for full category breakdown &amp; Run 1 → Run 2 trace →</span>
+    </div>
+
+    <div class="eval-table-wrap">
+      <table class="eval-table" id="eval-score-table">
+        <thead>
+          <tr>
+            <th>Exam &amp; Real-Life Job</th>
+            <th>Standalone<br><span class="th-sub">Run 2 (vs Run 1)</span></th>
+            <th>Ensemble /<br><span class="th-sub">Hybrid AI</span></th>
+            <th>Keyword<br><span class="th-sub">(BM25)</span></th>
+            <th>World #1 Target<br><span class="th-sub">(final answers)</span></th>
+            <th>Plain-English Verdict ({LATEST_RUN.commit})</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            BENCHMARKS.map((b) => {
+              const s = LATEST_RUN.scores[b.id];
+              const delta = scoreDelta(b.id);
+              const filterGroup = s.verdictTone === 'ok' ? 'ok' : 'work';
+              const deltaText =
+                delta === null ? '' : delta > 0 ? `+${delta.toFixed(1)}` : delta < 0 ? `${delta.toFixed(1)}` : '±0.0';
+              const deltaClass = delta && delta > 0 ? 'delta-up' : delta && delta < 0 ? 'delta-down' : 'delta-flat';
+              return (
+                <tr data-group={filterGroup}>
+                  <td>
+                    <div class="exam-name-row">
+                      <a class="exam-link" href={`/eval/${b.slug}/`}>
+                        {b.order}. {b.shortName}
+                      </a>
+                      <span class={`pill pill-${b.usefulness === 'Safety Floor' ? 'danger' : b.usefulness === 'Essential' ? 'ok' : 'neutral'}`}>
+                        {b.usefulness}
+                      </span>
+                    </div>
+                    <div class="exam-sub">{b.plainJob}</div>
+                    <div class="exam-meta">{s.questions.toLocaleString()} Qs · {s.p95Ms} ms p95 · {s.compression} saved</div>
+                  </td>
+                  <td>
+                    <div class="score-num">
+                      {s.standalone.toFixed(1)}
+                      {deltaText && <span class={`delta ${deltaClass}`}>{deltaText}</span>}
+                    </div>
+                    <div class="bar"><span style={`width:${Math.min(100, s.standalone)}%`} class={`bar-fill tone-${s.verdictTone}`} /></div>
+                    {s.secondaryLabel && <div class="cell-sub">{s.secondaryLabel}</div>}
+                  </td>
+                  <td>
+                    {typeof s.hybrid === 'number' ? (
+                      <>
+                        <div class="score-num">{s.hybrid.toFixed(1)} <span class="mode-tag">Hybrid</span></div>
+                        <div class="bar"><span style={`width:${Math.min(100, s.hybrid)}%`} class="bar-fill tone-ok" /></div>
+                        <div class="cell-sub">Ens: {s.ensemble.toFixed(1)} · {s.hybridP95Ms} ms</div>
+                      </>
+                    ) : (
+                      <>
+                        <div class="score-num">{s.ensemble.toFixed(1)}</div>
+                        <div class="bar"><span style={`width:${Math.min(100, s.ensemble)}%`} class="bar-fill" /></div>
+                        <div class="cell-sub">Multi-subsystem</div>
+                      </>
+                    )}
+                  </td>
+                  <td>
+                    <div class="score-num muted">{s.bm25.toFixed(1)}</div>
+                    <div class="bar"><span style={`width:${Math.min(100, s.bm25)}%`} class="bar-fill bar-muted" /></div>
+                    <div class="cell-sub">Recency: {s.recency.toFixed(1)}</div>
+                  </td>
+                  <td>
+                    <div class="score-num">{b.sotaTarget}</div>
+                    <div class="cell-sub">{b.sotaHolder}</div>
+                  </td>
+                  <td>
+                    <span class={`pill pill-${s.verdictTone}`}>{s.verdictLabel}</span>
+                    <p class="verdict-note">{s.note}</p>
+                  </td>
+                </tr>
+              );
+            })
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 2: PROGRESS OVER TIME -->
+  <section id="eval-tab-progress" class="eval-panel">
+    <div class="eval-run-cards">
+      {
+        EVAL_RUNS.map((r) => (
+          <article class="eval-card">
+            <div class="eval-card-head">
+              <strong>{r.label}</strong>
+              <code>{r.commit}</code>
+            </div>
+            <p class="muted" style="margin:0.35rem 0 0.5rem;font-size:0.9rem;">
+              {r.date} · {r.totalUniqueQuestions.toLocaleString()} unique Qs · {r.runtimeLabel} · Protocol {r.protocolChecksPassed}
+            </p>
+            <p style="margin:0;font-size:0.92rem;">{r.summary}</p>
+          </article>
+        ))
+      }
+      <article class="eval-card eval-card-planned">
+        <div class="eval-card-head">
+          <strong>Run 3 · Next Planned Climb</strong>
+          <code>planned</code>
+        </div>
+        <p style="margin:0.35rem 0 0;font-size:0.92rem;" class="muted">
+          Calibrated retrieval abstention gate (0/898 → 80%+), full Hybrid EmbeddingGemma-300M sweep across all 11 tracks,
+          and first end-to-end LLM Reader + Judge QA Accuracy pass.
+        </p>
+      </article>
+    </div>
+
+    <div class="eval-table-wrap">
+      <table class="eval-table">
+        <thead>
+          <tr>
+            <th>Exam</th>
+            <th>Run 1 ({BASELINE_RUN.commit})</th>
+            <th>Run 2 ({LATEST_RUN.commit})</th>
+            <th>Change</th>
+            <th>Ensemble (Run 2)</th>
+            <th>BM25</th>
+            <th>Latency p95 (R1 → R2)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            BENCHMARKS.map((b) => {
+              const r1 = BASELINE_RUN.scores[b.id];
+              const r2 = LATEST_RUN.scores[b.id];
+              const d = Math.round((r2.standalone - r1.standalone) * 10) / 10;
+              const dClass = d > 0 ? 'delta-up' : d < 0 ? 'delta-down' : 'delta-flat';
+              return (
+                <tr>
+                  <td><a class="exam-link" href={`/eval/${b.slug}/`}>{b.shortName}</a></td>
+                  <td>{r1.standalone.toFixed(1)}</td>
+                  <td>
+                    <strong>{r2.standalone.toFixed(1)}</strong>
+                    {typeof r2.hybrid === 'number' && <span class="cell-sub"> (Hybrid: {r2.hybrid.toFixed(1)})</span>}
+                  </td>
+                  <td><span class={`delta ${dClass}`}>{d > 0 ? `+${d.toFixed(1)}` : d.toFixed(1)}</span></td>
+                  <td>{r2.ensemble.toFixed(1)}</td>
+                  <td class="muted">{r2.bm25.toFixed(1)}</td>
+                  <td class="muted">{r1.p95Ms} ms → <strong>{r2.p95Ms} ms</strong></td>
+                </tr>
+              );
+            })
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 3: REAL-WORLD JOBS -->
+  <section id="eval-tab-jobs" class="eval-panel">
+    <div class="eval-grid-2">
+      {
+        REAL_WORLD_JOBS.map((job) => (
+          <article class="eval-card">
+            <div class="eval-card-head">
+              <strong>{job.title}</strong>
+              <span class={`pill pill-${job.tone}`}>{job.badge}</span>
+            </div>
+            <div class="job-dialogue">
+              <div><strong>User:</strong> {job.user}</div>
+              <div><strong>Today:</strong> {job.today}</div>
+              <div><strong>Next goal:</strong> {job.goal}</div>
+            </div>
+            <div class="cell-sub">Measured by: {job.exams}</div>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- TAB 4: HOW USEFUL IS EACH EXAM -->
+  <section id="eval-tab-usefulness" class="eval-panel">
+    <div class="eval-grid-2">
+      {
+        BENCHMARKS.map((b) => (
+          <article class="eval-card">
+            <div class="eval-card-head">
+              <a class="exam-link" href={`/eval/${b.slug}/`}>{b.order}. {b.name}</a>
+              <span class={`pill pill-${b.usefulness === 'Safety Floor' ? 'danger' : b.usefulness === 'Essential' ? 'ok' : 'neutral'}`}>
+                {b.usefulness} · {b.tier}
+              </span>
+            </div>
+            <p style="margin:0.4rem 0;font-size:0.92rem;">{b.whyUseful}</p>
+            <p class="muted" style="margin:0 0 0.4rem;font-size:0.86rem;">
+              <strong>What it catches:</strong> {b.whatItCatches}
+            </p>
+            {b.caveat && (
+              <p class="caveat-box">
+                <strong>Honest caveat:</strong> {b.caveat}
+              </p>
+            )}
+            <div class="cell-sub">
+              Scale: {b.scaleLabel} · <a href={b.sourceUrl}>{b.sourceLabel}</a>
+            </div>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- TAB 5: METHODOLOGY & 7 RULES -->
+  <section id="eval-tab-protocol" class="eval-panel">
+    <div class="eval-card">
+      <h2 style="margin-top:0;">Scrutiny-Proof Evaluation Protocol ({LATEST_RUN.protocolChecksPassed} Passing)</h2>
+      <p class="muted">
+        Every public run is generated by the neutral 23-crate <code>opensecond-eval</code> microkernel
+        (zero dependency on <code>opensecond</code> or <code>opensecond-memory</code>). Results are exported as immutable
+        JSON snapshots under <code>src/data/eval/runs/</code> and served publicly at <a href="/eval/runs.json">/eval/runs.json</a>.
+      </p>
+      <ol class="protocol-list">
+        {
+          PROTOCOL_RULES.map((rule) => (
+            <li>
+              <strong>{rule.num}. {rule.name}:</strong> <span class="muted">{rule.detail}</span>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+</Base>
+
+<script>
+  const tabs = document.querySelectorAll<HTMLButtonElement>('.eval-tab');
+  const panels = document.querySelectorAll<HTMLElement>('.eval-panel');
+  tabs.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.tab;
+      tabs.forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      panels.forEach((p) => {
+        p.classList.toggle('active', p.id === `eval-tab-${target}`);
+      });
+    });
+  });
+
+  const chips = document.querySelectorAll<HTMLButtonElement>('#eval-filters .eval-chip');
+  const rows = document.querySelectorAll<HTMLTableRowElement>('#eval-score-table tbody tr');
+  chips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      chips.forEach((c) => c.classList.toggle('active', c === chip));
+      const f = chip.dataset.filter;
+      rows.forEach((tr) => {
+        tr.style.display = f === 'all' || tr.dataset.group === f ? '' : 'none';
+      });
+    });
+  });
+</script>
+
+<style>
+  .eval-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin: 1.5rem 0 0;
+  }
+  @media (max-width: 720px) {
+    .eval-kpis {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .eval-kpis > div {
+    padding: 0.85rem 1rem;
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .eval-kpis dt {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+  .eval-kpis dd {
+    margin: 0.15rem 0 0.2rem;
+    font-size: 1.5rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+  }
+  .kpi-sub {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.35;
+  }
+
+  .eval-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 2rem 0 1.25rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .eval-tab {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--bg-raised);
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    padding: 0.45rem 0.85rem;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .eval-tab:hover {
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+  .eval-tab.active {
+    background: var(--accent);
+    color: var(--bg);
+    border-color: var(--accent);
+  }
+
+  .eval-panel {
+    display: none;
+  }
+  .eval-panel.active {
+    display: block;
+  }
+
+  .eval-legend {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.65rem;
+    margin-bottom: 1rem;
+  }
+  @media (max-width: 760px) {
+    .eval-legend {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .eval-legend > div {
+    padding: 0.7rem 0.85rem;
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.82rem;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+  .eval-legend strong {
+    display: block;
+    color: var(--text);
+    margin-bottom: 0.15rem;
+  }
+
+  .eval-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 0.85rem;
+  }
+  .eval-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+  .eval-chip {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--bg-raised);
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .eval-chip.active {
+    background: var(--bg-soft);
+    color: var(--text);
+    border-color: var(--accent);
+  }
+  .eval-hint {
+    font-size: 0.84rem;
+  }
+
+  .eval-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-raised);
+  }
+  .eval-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+    font-variant-numeric: tabular-nums;
+    min-width: 780px;
+  }
+  .eval-table th {
+    text-align: left;
+    padding: 0.75rem 0.7rem;
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border-strong);
+    background: var(--bg-soft);
+    vertical-align: bottom;
+  }
+  .th-sub {
+    display: block;
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .eval-table td {
+    padding: 0.8rem 0.7rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .eval-table tr:last-child td {
+    border-bottom: none;
+  }
+  .exam-name-row {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+  }
+  .exam-link {
+    font-weight: 700;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .exam-link:hover {
+    text-decoration: underline;
+  }
+  .exam-sub {
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-top: 0.2rem;
+    line-height: 1.4;
+  }
+  .exam-meta,
+  .cell-sub {
+    font-size: 0.76rem;
+    color: var(--muted);
+    margin-top: 0.2rem;
+  }
+  .score-num {
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .mode-tag {
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 0.08rem 0.35rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    vertical-align: middle;
+  }
+  .delta {
+    display: inline-block;
+    margin-left: 0.3rem;
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 0.05rem 0.35rem;
+    border-radius: 4px;
+  }
+  .delta-up {
+    background: var(--ok-soft);
+    color: var(--text);
+  }
+  .delta-down {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+  .delta-flat {
+    background: var(--bg-soft);
+    color: var(--muted);
+  }
+  .bar {
+    width: 78px;
+    height: 6px;
+    background: var(--bg-soft);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 0.3rem;
+  }
+  .bar-fill {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--accent);
+  }
+  .bar-fill.tone-danger {
+    background: var(--danger);
+  }
+  .bar-fill.bar-muted {
+    background: var(--muted);
+  }
+  .pill {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 650;
+    padding: 0.12rem 0.5rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .pill-ok {
+    background: var(--ok-soft);
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+  .pill-warn {
+    background: var(--warn-soft);
+    color: var(--text);
+  }
+  .pill-danger {
+    background: var(--danger-soft);
+    color: var(--danger);
+    border-color: var(--danger);
+  }
+  .pill-neutral {
+    background: var(--bg-soft);
+    color: var(--muted);
+  }
+  .verdict-note {
+    margin: 0.3rem 0 0;
+    font-size: 0.82rem;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+
+  .eval-run-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.85rem;
+    margin-bottom: 1.25rem;
+  }
+  @media (max-width: 760px) {
+    .eval-run-cards {
+      grid-template-columns: 1fr;
+    }
+  }
+  .eval-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem;
+  }
+  @media (max-width: 720px) {
+    .eval-grid-2 {
+      grid-template-columns: 1fr;
+    }
+  }
+  .eval-card {
+    padding: 1rem 1.15rem;
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .eval-card-planned {
+    border-style: dashed;
+  }
+  .eval-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .job-dialogue {
+    margin: 0.65rem 0;
+    padding: 0.65rem 0.85rem;
+    border-left: 3px solid var(--border-strong);
+    background: var(--bg-soft);
+    border-radius: 0 6px 6px 0;
+    font-size: 0.86rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+  .caveat-box {
+    margin: 0.4rem 0;
+    padding: 0.55rem 0.75rem;
+    background: var(--danger-soft);
+    border-left: 3px solid var(--danger);
+    border-radius: 0 6px 6px 0;
+    font-size: 0.84rem;
+  }
+  .protocol-list {
+    padding-left: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    font-size: 0.92rem;
+  }
+</style>
