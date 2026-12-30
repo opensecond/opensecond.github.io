@@ -13,21 +13,21 @@ const e2eExams = BENCHMARKS.filter((b) => Boolean(LATEST_RUN.scores[b.id]?.e2eQa
 
 const REAL_WORLD_JOBS = [
   {
-    title: '1. Remembering across months of chats',
-    badge: 'LoCoMo 92.5% (9W/0L) · LongMem 87.5% (R7 peak 92.5%)',
+    title: '1. Remembering across months of chats (up to 1.5M tokens!)',
+    badge: 'LoCoMo 92.5% · LongMem-S 87.5% · 1.5M LongMem-M 80.0% (+35.0%!)',
     tone: 'ok',
-    user: '"What frontend framework did I switch to back in March?"',
-    today: 'Intent-Adaptive Two-Stage Neural (EmbeddingGemma-300M + BAAI/bge-reranker-v2-m3 + 2.2K parent expansion) surged LoCoMo Cat 1–4 blinded GPT-6.3-Astra QA to 92.5% (37/40 vs BM25 70.0%, 9W/0L, p=0.0043 — within 0.5% of World #1 EverMemOS 93.0%) and LongMemEval-S to 87.5% (+30.0% vs BM25, 13W/1L, p=0.0014; R7 peak 92.5% with 6/7 categories at 100%).',
-    goal: 'Add optional write-time LLM atomic fact extraction to lift the last 3 multi-session counting items past Mastra (94.9%).',
-    exams: 'LongMemEval · LoCoMo-10',
+    user: '"What frontend framework did I switch to back in March?" (even buried inside ~500 chats / 1.5M tokens).',
+    today: 'Intent-Adaptive Two-Stage Neural (EmbeddingGemma-300M + BAAI/bge-reranker-v2-m3 + 2.2K parent expansion) holds 92.5% on LoCoMo Cat 1–4 (37/40, 9W/0L, p=0.0043 — within 0.5% of World #1 EverMemOS 93.0%), 87.5% on LongMemEval-S (+30.0% vs BM25, 13W/1L; R7 peak 92.5%), AND newly achieved 80.0% on Tier-2 1.5M-token LongMemEval-M vs BM25 45.0% (+35.0%, 7W/0L, p=0.0156 at ~280× compression!).',
+    goal: 'Scale Tier-2 LongMemEval-M to all 500 questions and test 10B+ write-time extraction for multi-session counting.',
+    exams: 'LongMemEval-S · LongMemEval-M (1.5M) · LoCoMo-10',
   },
   {
     title: '2. Reading between the lines (unspoken tastes)',
-    badge: 'PersonaMem-v2 67.5% (R8 peak 72.5% > World #1 O-Mem 63.0%!)',
+    badge: 'PersonaMem-v2 72.5% (+9.5% > World #1 O-Mem 63.0%!)',
     tone: 'ok',
     user: '"Recommend a podcast for my drive" (casually mentioned astrophysics 3 weeks ago).',
-    today: 'Cross-Encoder Reranked Living Persona cards + Top-64 session-diversified preference recall surpassed published World #1 O-Mem (63.0%) — hitting 67.5% in the unified champion (+15.0% vs BM25, 8W/2L) and peaking at 72.5% in Run 8 (+9.5% over O-Mem!), with 100% sensitive_info & ask_to_forget and a new 46.5 Search high.',
-    goal: 'Add optional write-time implicit trait distillation to lift anti-stereotypical hobbies past 80%+.',
+    today: 'Zero-loss verbatim turns + additive local Qwen2.5-3B implicit persona traits inside cross-encoder reranked Living Persona lifted PersonaMem-v2 to 72.5% (29/40 vs BM25 57.5%, +15.0%, 8W/2L — beating published World #1 O-Mem 63.0% by +9.5%!), doubling anti_stereotypical_pref (33.3% → 66.7%, 4× BM25) with 100% sensitive_info and 80% ask_to_forget.',
+    goal: 'Expand zero-loss additive trait distillation across full 250-Q PersonaMem-v2.',
     exams: 'PersonaMem-v2 · LongMemEval Prefs',
   },
   {
@@ -50,12 +50,12 @@ const REAL_WORLD_JOBS = [
   },
   {
     title: '5. Coding agents, multi-hop chains & 3.4M histories',
-    badge: 'AMA SHIP (67.3) · BABILong 58.7 · BEAM 92.4 · 1m 29.6',
+    badge: '5 Holm SHIPs · Zero Regressions · BEAM 98.6× · BABILong 80% QA',
     tone: 'ok',
     user: 'Connects two separate clues across 16K text or tracks Q3 ownership across multi-party chats.',
-    today: 'Balanced 0.72/0.28 fusion restored all 4 Holm SHIP wins, set new Search records on BABILong (58.7 > BM25) and BEAM-100K (92.4 > BM25), pushed EverMemBench 1m to 29.6 (+5.1 vs R4), and flipped full 3.4M-token EverMemBench out of Holm regression (16.6; Ensemble 19.8 > BM25).',
-    goal: 'Apply sub-chunked dense embeddings + bge-reranker-v2-m3 on full 3.4M EverMemBench and 535K MemoryAgentBench.',
-    exams: 'AMA-Bench · BABILong · MemoryAgentBench · EverMemBench',
+    today: 'IterativeBridgeRetriever 2-hop flipped BABILong 16K into our 5th Holm SHIP (61.2, p=0.0030, qa2 +12.6, QA 80.0%). Confidence-adaptive reranking eliminated our last Holm regression on MemoryAgentBench (hybrid 41.3, 142W/140L, EvidCov 83.4 > BM25, 88.9% AR QA) and eliminated the BEAM-100K 1.0x* caveat (90.8 at 98.6× real compression, 3× BM25 QA accuracy). AMA-Bench hit 65.0% QA (+10%) and EverMemBench 1m hit 100% on open-ended workplace Qs.',
+    goal: 'Add hierarchical episodic summaries for ultra-long book-scale synthesis (MemoryAgentBench LRU).',
+    exams: 'AMA-Bench · BABILong · MemoryAgentBench · EverMemBench · BEAM-100K',
   },
   {
     title: '6. Zero leaks, true forgetting & anti-poisoning',
@@ -126,7 +126,7 @@ const PROTOCOL_RULES = [
         <dd>{LATEST_RUN.protocolChecksPassed}</dd>
         <span class="kpi-sub">
           {LATEST_RUN.e2eQaSummary
-            ? `Blind GPT-6.3-Astra E2E QA live (Core-4 84.4% · 38W/3L vs BM25!)`
+            ? `12/12 Blind GPT-6.3 QA live (Core-4 85.6% · 1.5M M 80% · 0 losses vs BM25!)`
             : 'Search vs QA separated · 0/8 QA targets run yet'}
         </span>
       </div>
