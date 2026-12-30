@@ -14,11 +14,11 @@ const e2eExams = BENCHMARKS.filter((b) => Boolean(LATEST_RUN.scores[b.id]?.e2eQa
 const REAL_WORLD_JOBS = [
   {
     title: '1. Remembering across months of chats',
-    badge: 'LoCoMo 81.0 · LongMemEval SHIP · E2E +12.5%',
+    badge: 'LoCoMo QA 80.0% (+20%, p=0.004) · LongMemEval 65.0%',
     tone: 'ok',
     user: '"What frontend framework did I switch to back in March?"',
-    today: 'Set a new all-time record on LoCoMo-10 (81.0, +4.2 Holm SHIP) and held Holm SHIP on LongMemEval-S (90.3). In controlled 1.7B E2E QA, crushed BM25 by +12.5% on LoCoMo (55.0% vs 42.5%) and +5.0% on LongMemEval (45.0% vs 40.0%).',
-    goal: 'Run frontier-LLM E2E QA (GPT-4o / Gemini-2.5-Pro) and scale to 1.5M-token LongMemEval-M.',
+    today: 'Run 5 Hybrid + session dates + focused passages surged LoCoMo Cat 1–4 blinded GPT-6.3-Astra QA to 80.0% vs BM25 60.0% (+20%, p=0.0040, 100% open-domain, 90% temporal, 80% multi-hop) and lifted LongMemEval temporal-reasoning 0% → 80% (100% updates, 100% abstention).',
+    goal: 'Add multi-session query decomposition + Top-10 packing to lift LongMemEval multi-session (0/6) toward Mastra (94.9%) and EverMemOS (93.1%).',
     exams: 'LongMemEval · LoCoMo-10',
   },
   {
@@ -327,13 +327,13 @@ const PROTOCOL_RULES = [
       }
       <article class="eval-card eval-card-planned">
         <div class="eval-card-head">
-          <strong>Run 5 · Next Planned Climb</strong>
+          <strong>Run 6 · Next Planned Climb</strong>
           <code>planned</code>
         </div>
         <p style="margin:0.35rem 0 0;font-size:0.92rem;" class="muted">
-          Fix adapter session-date propagation (unlocking LongMemEval/LoCoMo temporal QA), per-snippet context budgeting
-          + Hybrid embeddings on LongMemEval/LoCoMo/PersonaMem, multilingual cross-encoder reranker
-          (<code>bge-reranker-v2-m3</code> via <code>HttpReranker</code>), and sub-chunking for BEAM-100K &amp; EverMemBench 3.4M.
+          Multi-session query decomposition + Top-10 focused packing (targeting LongMemEval 85%+ &amp; LoCoMo 90%+),
+          write-time atomic persona distillation (targeting PersonaMem-v2 60%+), multilingual cross-encoder reranker
+          (<code>bge-reranker-v2-m3</code>), and bi-temporal conflict resolution for MAB.
         </p>
       </article>
     </div>
