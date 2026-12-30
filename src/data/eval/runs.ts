@@ -3,6 +3,7 @@ import run002 from './runs/run-002.json';
 import run003 from './runs/run-003.json';
 import run004 from './runs/run-004.json';
 import run005 from './runs/run-005.json';
+import run006 from './runs/run-006.json';
 
 export interface CategoryScore {
   name: string;
@@ -70,6 +71,7 @@ export const EVAL_RUNS: EvalRun[] = [
   run003 as EvalRun,
   run004 as EvalRun,
   run005 as EvalRun,
+  run006 as EvalRun,
 ];
 
 export const LATEST_RUN: EvalRun = EVAL_RUNS[EVAL_RUNS.length - 1];

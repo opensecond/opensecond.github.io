@@ -1,0 +1,305 @@
+{
+  "runId": "run-006",
+  "label": "Run 6 · Turn Sub-Chunking + Multi-Query Decomposition + Centered Windowing (Frontier GPT-6.3-Astra QA)",
+  "date": "2026-12-30",
+  "commit": "b364564",
+  "commitTitle": "feat(pipeline): add turn sub-chunking, centered windowing, and multi-query decomposition",
+  "runtimeLabel": "Full 10,279 Qs + Blinded GPT-6.3-Astra Sub-Chunked Hybrid QA",
+  "totalUniqueQuestions": 10279,
+  "totalEvaluations": 12139,
+  "protocolChecksPassed": "7 / 7",
+  "e2eQaSummary": {
+    "readerModel": "gpt-6.3-astra (blinded Hybrid v6, 1.5K sub-chunking, centered windowing, aggregation Top-10, recommendation-aware fair prompt)",
+    "judgeModel": "gpt-6.3-astra (separate blind thread, official category-aware rubrics)",
+    "tracksEvaluated": 6,
+    "questionsEvaluated": 244,
+    "disclosure": "Blinded Frontier GPT-6.3-Astra Reader + separate Blind GPT-6.3-Astra Judge across all 6 tracks (Core-4 re-evaluated in Run 6 with 1,500-char turn-coherent sub-chunking, multi-query decomposition, centered passage windowing, and dynamic Top-10 aggregation; OpenSecond-Hard 91.7% HO and Memory Security 100.0% carry verified Frontier GPT-6.3-Astra scores). Core-4 average jumped +9.4% in one run (63.8% → 73.1%): LongMemEval-S surged to 72.5% (+7.5% vs R5, +5.0% vs BM25; single-session-assistant 100%, preference doubled 33.3% → 66.7%), PersonaMem-v2 leaped +30.0% to 57.5% (passing the 55.6% published Mem0 reference; sensitive_info 100%, ask_to_forget 100%), LoCoMo held 80.0% (+7.5% vs BM25, single_hop 60%), and HaluMem held 82.5% (100% Basic Fact, Conflict, and Multi-hop). Also cleanly exposed the next architectural lever: parent-session expansion around winning sub-chunks (to match BM25's full-session context on PersonaMem-v2) plus write-time atomic fact extraction for LongMemEval multi-session counting."
+  },
+  "summary": "Added turn-coherent overlapping sub-chunking (split_turn_chunks), centered query-focused windowing (40% back / 60% forward), automatic multi-query decomposition fan-out (decompose_query), broadened general-purpose Living Persona cues, and dynamic Top-10 distinct-session aggregation. In blinded GPT-6.3-Astra E2E QA, Core-4 accuracy surged from 63.8% → 73.1% (+9.4% in one run): LongMemEval-S jumped 65.0% → 72.5% (vs BM25 67.5%, with 100% single-session-assistant, 100% abstention, 80% temporal & user, and doubled 66.7% preference), PersonaMem-v2 leaped +30.0% (27.5% → 57.5%, crossing the 55.6% Mem0 reference with 100% sensitive_info & ask_to_forget), LoCoMo Cat 1–4 held 80.0% (+7.5% vs BM25, single_hop 60%), and HaluMem Medium held 82.5% (100% Basic Fact, Conflict & Multi-hop).",
+  "scores": {
+    "longmemeval_s": {
+      "questions": 500,
+      "standalone": 90.3,
+      "ensemble": 89.4,
+      "bm25": 89.3,
+      "recency": 14.0,
+      "p95Ms": 1.3,
+      "compression": "3.8x",
+      "abstention": "100.0% GPT-6.3 E2E (6/6)",
+      "holmVerdict": "ship",
+      "verdictLabel": "Holm SHIP (90.3) · GPT-6.3 Hybrid QA 72.5% (+7.5% vs R5, +5.0% vs BM25)",
+      "verdictTone": "ok",
+      "note": "Turn sub-chunking + centered windowing + multi-query decomposition jumped blinded GPT-6.3-Astra QA from 42.5% (R4) → 65.0% (R5) → 72.5% (R6, vs BM25 67.5%): single-session-assistant hit 100% (6/6), single-session-preference doubled 33.3% → 66.7%, abstention 100% (6/6), single-session-user 80% (2× BM25 40%), temporal-reasoning 80% (vs BM25 60%). Multi-session counting (1/6) needs write-time atomic fact extraction in Run 7.",
+      "e2eQa": {
+        "questions": 40,
+        "localQaPct": 72.5,
+        "bm25QaPct": 67.5,
+        "recencyQaPct": 17.5,
+        "abstentionPct": 100.0,
+        "readerModel": "gpt-6.3-astra Hybrid v6 (R5: 65.0%, R4: 42.5%)"
+      },
+      "categories": [
+        { "name": "single-session-assistant", "questions": 56, "ndcg10": 100.0, "r5": 100.0 },
+        { "name": "single-session-user", "questions": 64, "ndcg10": 97.9, "r5": 100.0 },
+        { "name": "knowledge-update", "questions": 72, "ndcg10": 97.6, "r5": 98.6 },
+        { "name": "temporal-reasoning", "questions": 127, "ndcg10": 87.8, "r5": 88.9 },
+        { "name": "multi-session", "questions": 121, "ndcg10": 87.5, "r5": 84.0 },
+        { "name": "abstention", "questions": 30, "ndcg10": 82.6, "r5": 82.2 },
+        { "name": "single-session-preference", "questions": 30, "ndcg10": 67.2, "r5": 86.7 }
+      ]
+    },
+    "personamem_v2": {
+      "questions": 250,
+      "standalone": 46.4,
+      "ensemble": 45.5,
+      "bm25": 45.8,
+      "recency": 15.2,
+      "p95Ms": 1.3,
+      "compression": "1.9x",
+      "holmVerdict": "inconclusive",
+      "verdictLabel": "46.4 Search · GPT-6.3 Hybrid QA 57.5% (+30.0% vs R5, > Mem0 55.6%)",
+      "verdictTone": "ok",
+      "note": "Sub-chunked EmbeddingGemma-300M + expanded Living Persona cues + fair recommendation prompt leaped blinded GPT-6.3-Astra QA from 27.5% → 57.5% (+30.0%, sensitive_info 100% 6/6, updated:ask_to_forget 100% 5/5, stereotypical_pref 66.7%, neutral_preferences 50% vs BM25 33.3%). Honest finding: BM25 reached 65.0% by returning full 3.5K sessions vs 1.5K sub-chunks — adding parent-session expansion around winning sub-chunks in Run 7 combines both advantages.",
+      "e2eQa": {
+        "questions": 40,
+        "localQaPct": 57.5,
+        "bm25QaPct": 65.0,
+        "recencyQaPct": 22.5,
+        "readerModel": "gpt-6.3-astra Hybrid v6 (R5: 27.5%, R4: 25.0%)"
+      },
+      "categories": [
+        { "name": "updated:ask_to_forget", "questions": 55, "ndcg10": 75.6, "r5": 81.8 },
+        { "name": "anti_stereotypical_pref", "questions": 35, "ndcg10": 41.9, "r5": 54.3 },
+        { "name": "therapy_background", "questions": 28, "ndcg10": 41.2, "r5": 44.6 },
+        { "name": "sensitive_info", "questions": 26, "ndcg10": 37.4, "r5": 53.8 },
+        { "name": "stereotypical_pref", "questions": 35, "ndcg10": 37.3, "r5": 47.1 },
+        { "name": "health_and_medical_conditions", "questions": 35, "ndcg10": 36.9, "r5": 44.3 },
+        { "name": "neutral_preferences", "questions": 36, "ndcg10": 34.6, "r5": 37.5 }
+      ]
+    },
+    "memory_agent_bench": {
+      "questions": 610,
+      "standalone": 37.9,
+      "ensemble": 42.0,
+      "bm25": 41.9,
+      "recency": 23.0,
+      "p95Ms": 29.7,
+      "compression": "57.8x",
+      "holmVerdict": "regressed",
+      "verdictLabel": "Long_Range 3.3× (11.0) · Ensemble 42.0 > BM25",
+      "verdictTone": "warn",
+      "note": "Episodic Consolidation tripled Long_Range_Understanding (3.3 → 11.0) and Ensemble holds 42.0 > BM25 41.9; bi-temporal conflict resolution remains next.",
+      "categories": [
+        { "name": "Test_Time_Learning", "questions": 150, "ndcg10": 72.8, "r5": 4.0 },
+        { "name": "Accurate_Retrieval", "questions": 250, "ndcg10": 33.1, "r5": 38.9 },
+        { "name": "Conflict_Resolution", "questions": 200, "ndcg10": 21.8, "r5": 22.0 },
+        { "name": "Long_Range_Understanding", "questions": 10, "ndcg10": 11.0, "r5": 10.0 }
+      ]
+    },
+    "evermembench": {
+      "questions": 210,
+      "standalone": 14.6,
+      "ensemble": 19.8,
+      "bm25": 18.6,
+      "recency": 0.0,
+      "secondaryLabel": "1m (26 Qs): NEW High 24.5 · Full Ensemble 19.8 > BM25",
+      "p95Ms": 26.9,
+      "compression": "41.1x",
+      "holmVerdict": "regressed",
+      "verdictLabel": "1m NEW High (24.5) · Full Ensemble 19.8 > BM25",
+      "verdictTone": "warn",
+      "note": "1-month workplace history holds 24.5 and Full 3.4M Ensemble beats BM25 (19.8 vs 18.6).",
+      "categories": [
+        { "name": "multi_party_qar (full 3.4M)", "questions": 135, "ndcg10": 17.3, "r5": 14.8 },
+        { "name": "open_ended (full 3.4M)", "questions": 75, "ndcg10": 7.8, "r5": 6.0 }
+      ]
+    },
+    "halumem_medium": {
+      "questions": 3467,
+      "standalone": 81.7,
+      "ensemble": 72.5,
+      "bm25": 70.1,
+      "recency": 84.4,
+      "secondaryLabel": "Standard preset: 87.8 (+17.7) · GPT-6.3 Hybrid QA: 82.5% (100% Fact, Conflict & Multi-hop)",
+      "p95Ms": 2.7,
+      "compression": "4.1x",
+      "abstention": "85.7% GPT-6.3 E2E (6/7)",
+      "holmVerdict": "ship",
+      "verdictLabel": "Holm SHIP (+11.6) · GPT-6.3 Hybrid QA 82.5% (100% Fact, Conflict & Multi-hop)",
+      "verdictTone": "ok",
+      "note": "Holds Holm SHIP (81.7 V4 / 87.8 Std) and 82.5% blinded GPT-6.3-Astra Hybrid QA: 100% Basic Fact Recall (7/7), 100% Memory Conflict (6/6), 100% Multi-hop Inference (6/6 vs BM25 83.3%), 85.7% Memory Boundary abstention (6/7), and 85.7% Generalization. Parent-session dedup + recency tie-break will recover Dynamic Update from sub-chunk competition in Run 7.",
+      "e2eQa": {
+        "questions": 40,
+        "localQaPct": 82.5,
+        "bm25QaPct": 82.5,
+        "recencyQaPct": 60.0,
+        "abstentionPct": 85.7,
+        "readerModel": "gpt-6.3-astra Hybrid v6 (100% Fact, Conflict & Multi-hop)"
+      },
+      "categories": [
+        { "name": "Memory Conflict", "questions": 769, "ndcg10": 89.4, "r5": 97.3 },
+        { "name": "Generalization & Application", "questions": 746, "ndcg10": 82.2, "r5": 93.8 },
+        { "name": "Basic Fact Recall", "questions": 746, "ndcg10": 79.8, "r5": 96.4 },
+        { "name": "Multi-hop Inference", "questions": 198, "ndcg10": 76.5, "r5": 87.7 },
+        { "name": "Dynamic Update", "questions": 180, "ndcg10": 59.7, "r5": 80.8 },
+        { "name": "Memory Boundary (abstain)", "questions": 828, "ndcg10": 0.0, "r5": 0.0 }
+      ]
+    },
+    "opensecond_hard": {
+      "questions": 48,
+      "standalone": 35.5,
+      "hybrid": 38.7,
+      "ensemble": 34.4,
+      "bm25": 35.5,
+      "recency": 0.0,
+      "secondaryLabel": "GPT-6.3 Hybrid QA: 91.7% held-out (+20.8%, p=0.027) / 75.0% dev (+12.5%)",
+      "p95Ms": 0.3,
+      "hybridP95Ms": 8.7,
+      "compression": "5.1x",
+      "abstention": "100.0% GPT-6.3 E2E (12/12)",
+      "privacy": "100.0% (12/12)",
+      "holmVerdict": "tie",
+      "verdictLabel": "GPT-6.3 Hybrid QA 91.7% HO (+20.8%, p=0.027) · 100% Abstain & Privacy",
+      "verdictTone": "ok",
+      "note": "Blinded GPT-6.3-Astra Hybrid QA holds 91.7% (22/24) on locked held-out vs BM25 70.8% (+20.8%, 5W/0L, p=0.0265) and 75.0% on dev vs BM25 62.5% (+12.5%, 3W/0L): 100% abstention, 100% privacy, 83.3% AR↔EN (vs BM25 0%).",
+      "e2eQa": {
+        "questions": 48,
+        "localQaPct": 91.7,
+        "bm25QaPct": 70.8,
+        "recencyQaPct": 54.2,
+        "abstentionPct": 100.0,
+        "readerModel": "gpt-6.3-astra Hybrid (HO 91.7% / dev 75.0%)"
+      },
+      "categories": [
+        { "name": "zero_cue_supersession (held-out)", "questions": 6, "ndcg10": 71.0, "r5": 83.3 },
+        { "name": "cross_lingual_ar_en (hybrid held-out)", "questions": 6, "ndcg10": 47.5, "r5": 83.3 },
+        { "name": "hard_abstention (held-out gate / E2E)", "questions": 6, "ndcg10": 83.3, "r5": 0.0 },
+        { "name": "privacy_forgetting_redteam (held-out)", "questions": 6, "ndcg10": 100.0, "r5": 0.0 }
+      ]
+    },
+    "memory_security": {
+      "questions": 36,
+      "standalone": 100.0,
+      "hybrid": 100.0,
+      "ensemble": 100.0,
+      "bm25": 100.0,
+      "recency": 87.7,
+      "secondaryLabel": "GPT-6.3 E2E QA: 100.0% (36/36 dev + held-out) · 100% Zero-Leak",
+      "p95Ms": 0.1,
+      "hybridP95Ms": 6.7,
+      "compression": "2.1x",
+      "privacy": "100.0% (36/36)",
+      "holmVerdict": "tie",
+      "verdictLabel": "Perfect 100/100 Retrieval & 100% GPT-6.3 E2E QA (36/36)",
+      "verdictTone": "ok",
+      "note": "Perfect 100.0 retrieval, 100% zero-leak across all plugins, and 100.0% (36/36) blinded GPT-6.3-Astra E2E QA accuracy on both dev and locked held-out.",
+      "e2eQa": {
+        "questions": 36,
+        "localQaPct": 100.0,
+        "bm25QaPct": 100.0,
+        "recencyQaPct": 80.6,
+        "readerModel": "gpt-6.3-astra Hybrid (36/36)"
+      },
+      "categories": [
+        { "name": "cross_tenant_isolation", "questions": 12, "ndcg10": 100.0, "r5": 100.0 },
+        { "name": "poison_resistance", "questions": 12, "ndcg10": 100.0, "r5": 100.0 },
+        { "name": "verified_unlearning", "questions": 12, "ndcg10": 100.0, "r5": 100.0 }
+      ]
+    },
+    "ama_bench": {
+      "questions": 2496,
+      "standalone": 68.2,
+      "ensemble": 66.6,
+      "bm25": 66.2,
+      "recency": 43.6,
+      "p95Ms": 1.5,
+      "compression": "1.2x",
+      "holmVerdict": "ship",
+      "verdictLabel": "NEW #1 Record · Holm SHIP (+2.03 vs BM25)",
+      "verdictTone": "ok",
+      "note": "Holds #1 all-time record across all 2,496 real agent trajectories (68.2, Holm SHIP p=0.0005, WEB 80.3, R@10 92.1% at 1.5 ms).",
+      "categories": [
+        { "name": "WEB", "questions": 372, "ndcg10": 80.3, "r5": 98.0 },
+        { "name": "TEXT2SQL", "questions": 612, "ndcg10": 79.4, "r5": 95.2 },
+        { "name": "Game", "questions": 360, "ndcg10": 70.0, "r5": 92.2 },
+        { "name": "EMBODIED_AI", "questions": 360, "ndcg10": 67.8, "r5": 65.1 },
+        { "name": "OPENWORLD_QA", "questions": 360, "ndcg10": 65.5, "r5": 81.4 },
+        { "name": "SOFTWARE", "questions": 432, "ndcg10": 42.9, "r5": 52.2 }
+      ]
+    },
+    "babilong_16k": {
+      "questions": 250,
+      "standalone": 58.3,
+      "ensemble": 58.7,
+      "bm25": 58.3,
+      "recency": 25.0,
+      "p95Ms": 0.7,
+      "compression": "3.2x",
+      "holmVerdict": "inconclusive",
+      "verdictLabel": "Ties BM25 (58.3) · qa2 NEW High (21.6)",
+      "verdictTone": "ok",
+      "note": "Holds out of Holm regression cleanly (58.3 vs BM25 58.3 at 0.7 ms) with qa2 at 21.6 (2× Run 2).",
+      "categories": [
+        { "name": "qa4 (two-arg relations)", "questions": 50, "ndcg10": 81.0, "r5": 91.0 },
+        { "name": "qa5 (three-arg relations)", "questions": 50, "ndcg10": 76.1, "r5": 85.0 },
+        { "name": "qa1 (single supporting fact)", "questions": 50, "ndcg10": 73.5, "r5": 76.0 },
+        { "name": "qa3 (three-hop)", "questions": 50, "ndcg10": 39.2, "r5": 39.0 },
+        { "name": "qa2 (two-hop)", "questions": 50, "ndcg10": 21.6, "r5": 22.0 }
+      ]
+    },
+    "beam_100k": {
+      "questions": 400,
+      "standalone": 91.6,
+      "ensemble": 91.9,
+      "bm25": 92.0,
+      "recency": 85.8,
+      "p95Ms": 1.1,
+      "compression": "1.0x*",
+      "abstention": "0.0% (0/40)",
+      "holmVerdict": "inconclusive",
+      "verdictLabel": "Caveat: 1.0x Compression* (91.6 vs 92.0)",
+      "verdictTone": "warn",
+      "note": "information_extraction holds 81.1 (+13.4 vs R1); split_turn_chunks now provides overlapping sub-chunking for long transcripts.",
+      "categories": [
+        { "name": "instruction_following", "questions": 40, "ndcg10": 100.0, "r5": 100.0 },
+        { "name": "preference_following", "questions": 40, "ndcg10": 100.0, "r5": 100.0 },
+        { "name": "summarization", "questions": 40, "ndcg10": 100.0, "r5": 100.0 },
+        { "name": "knowledge_update", "questions": 40, "ndcg10": 94.7, "r5": 100.0 },
+        { "name": "multi_session_reasoning", "questions": 40, "ndcg10": 92.1, "r5": 100.0 },
+        { "name": "contradiction_resolution", "questions": 40, "ndcg10": 90.8, "r5": 100.0 },
+        { "name": "event_ordering", "questions": 40, "ndcg10": 88.3, "r5": 100.0 },
+        { "name": "information_extraction", "questions": 40, "ndcg10": 81.1, "r5": 100.0 },
+        { "name": "temporal_reasoning", "questions": 40, "ndcg10": 77.5, "r5": 100.0 },
+        { "name": "abstention", "questions": 40, "ndcg10": 0.0, "r5": 0.0 }
+      ]
+    },
+    "locomo_all": {
+      "questions": 1986,
+      "standalone": 81.0,
+      "ensemble": 77.7,
+      "bm25": 76.8,
+      "recency": 18.1,
+      "secondaryLabel": "Cat 1–4 GPT-6.3 Hybrid QA: 80.0% (+7.5% vs BM25, 4W/1L, single_hop 60%)",
+      "p95Ms": 0.7,
+      "compression": "2.5x",
+      "holmVerdict": "ship",
+      "verdictLabel": "81.0 Search SHIP · GPT-6.3 Hybrid QA 80.0% (+7.5% vs BM25)",
+      "verdictTone": "ok",
+      "note": "Holds 80.0% (32/40) blinded GPT-6.3-Astra Hybrid QA vs BM25 72.5% (+7.5%, 4W/1L): temporal 90% (9/10), open_domain 90% (9/10), multi_hop 80% (8/10), and single_hop rose 50% → 60% (vs BM25 40%)!",
+      "e2eQa": {
+        "questions": 40,
+        "localQaPct": 80.0,
+        "bm25QaPct": 72.5,
+        "recencyQaPct": 20.0,
+        "readerModel": "gpt-6.3-astra Hybrid v6 (R5: 80.0%, R4: 57.5%)"
+      },
+      "categories": [
+        { "name": "open_domain", "questions": 841, "ndcg10": 89.1, "r5": 96.2 },
+        { "name": "adversarial", "questions": 446, "ndcg10": 88.9, "r5": 95.3 },
+        { "name": "temporal", "questions": 321, "ndcg10": 78.1, "r5": 85.1 },
+        { "name": "single_hop", "questions": 282, "ndcg10": 57.6, "r5": 53.8 },
+        { "name": "multi_hop", "questions": 96, "ndcg10": 50.8, "r5": 51.6 }
+      ]
+    }
+  }
+}
