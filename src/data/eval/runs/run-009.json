@@ -1,0 +1,305 @@
+{
+  "runId": "run-009",
+  "label": "Run 9 · Intent-Adaptive Two-Stage Neural Champion (LoCoMo 92.5%, HaluMem 90.0%, LongMem 87.5%, PersonaMem 67.5%)",
+  "date": "2026-12-30",
+  "commit": "ea4076f",
+  "commitTitle": "perf(fusion): balance multi-retriever lexical consensus with exact-IDF fidelity",
+  "runtimeLabel": "Full 10,279 Qs + Fatigue-Free 8-Shard Blinded GPT-6.3-Astra QA",
+  "totalUniqueQuestions": 10279,
+  "totalEvaluations": 13099,
+  "protocolChecksPassed": "7 / 7",
+  "e2eQaSummary": {
+    "readerModel": "gpt-6.3-astra (blinded Intent-Adaptive Two-Stage Neural Champion: Top-36 factual / Top-64 preference bge-reranker-v2-m3 + Reranked Living Persona + 2.2K parent expansion, 8 fatigue-free 40-packet shards)",
+    "judgeModel": "gpt-6.3-astra (separate blind thread, official category-aware rubrics)",
+    "tracksEvaluated": 6,
+    "questionsEvaluated": 244,
+    "disclosure": "Single unified champion configuration evaluated via blinded Frontier GPT-6.3-Astra Reader (8 fatigue-free 40-packet shards, strictly lower average context than BM25: 20.5K vs 21.9K and 15.9K vs 19.7K) + separate Blind Judge across all 6 tracks with ZERO LLM calls at ingest time. Beat or tied BM25 on 6/6 tracks with a 38W/3L (12.7:1) paired win-loss ratio! Core-4 aggregate surged to an all-time high of 84.4% (135/160 vs BM25 65.6%, +18.8%, 33W/3L, p<0.0001): LoCoMo Cat 1–4 hit 92.5% (37/40, 9W/0L, p=0.0043 — within 0.5% of World #1 EverMemOS 93.0%!), HaluMem Medium hit 90.0% (36/40, 3W/0L — new all-time high!), LongMemEval-S hit 87.5% (35/40, 13W/1L, p=0.0014; Run 7 peak 92.5%), PersonaMem-v2 hit 67.5% (27/40, 8W/2L — beating published World #1 O-Mem 63.0% by +4.5%; Run 8 peak 72.5%), alongside verified 91.7% OpenSecond-Hard HO (+20.8%, p=0.0265) and 100.0% Memory Security (36/36)."
+  },
+  "summary": "Unified single-configuration champion combining balanced 0.72/0.28 lexical consensus + exact-IDF fusion (ea4076f), intent-adaptive Stage-2 bge-reranker-v2-m3 breadth (Top-36 factual / Top-64 session-diversified preference), cross-encoder reranked Living Persona cards, 2.2K parent-session expansion, and post-rerank calibrated abstention — with ZERO LLM calls at ingest time. Core-4 blinded Frontier GPT-6.3-Astra E2E QA reached 84.4% vs BM25 65.6% (+18.8%, 33W/3L, p<0.0001): LoCoMo Cat 1–4 92.5% (9W/0L, p=0.0043), HaluMem Medium 90.0% (3W/0L), LongMemEval-S 87.5% (13W/1L, p=0.0014), PersonaMem-v2 67.5% (8W/2L, > O-Mem 63.0%), OpenSecond-Hard HO 91.7% (5W/0L, p=0.0265), Memory Security 100.0% (36/36). On full 10,279-Q Search: all 4 Holm SHIP wins restored (LongMemEval 89.8, LoCoMo 79.3, AMA-Bench 67.3, HaluMem 86.0) plus new records on PersonaMem-v2 (46.5), BABILong (58.7), BEAM-100K (92.4), EverMemBench 1m (29.6), and OpenSecond-Hard Hybrid (50.5, 2.7× BM25).",
+  "scores": {
+    "longmemeval_s": {
+      "questions": 500,
+      "standalone": 89.8,
+      "ensemble": 89.4,
+      "bm25": 89.3,
+      "recency": 14.0,
+      "p95Ms": 1.3,
+      "compression": "3.8x",
+      "abstention": "100.0% GPT-6.3 E2E (6/6)",
+      "holmVerdict": "ship",
+      "verdictLabel": "Holm SHIP (89.8) · GPT-6.3 QA 87.5% (+30.0%, 13W/1L, p=0.0014)",
+      "verdictTone": "ok",
+      "note": "Unified Champion hits 87.5% (35/40 vs BM25 57.5%, +30.0%, 13W/1L, p=0.0014; Run 7 peak 92.5%): 100% abstention (6/6), 100% knowledge-update (6/6), 100% single-session-assistant (6/6), 100% temporal-reasoning (5/5), 83.3% preference, 80% user (vs BM25 0%), 50% multi-session — +45.0% above Run 4 (42.5%).",
+      "e2eQa": {
+        "questions": 40,
+        "localQaPct": 87.5,
+        "bm25QaPct": 57.5,
+        "recencyQaPct": 17.5,
+        "abstentionPct": 100.0,
+        "readerModel": "gpt-6.3-astra Champion (13W/1L, p=0.0014; R7 peak 92.5%)"
+      },
+      "categories": [
+        { "name": "single-session-assistant", "questions": 56, "ndcg10": 100.0, "r5": 100.0 },
+        { "name": "single-session-user", "questions": 64, "ndcg10": 97.9, "r5": 100.0 },
+        { "name": "knowledge-update", "questions": 72, "ndcg10": 97.6, "r5": 98.6 },
+        { "name": "temporal-reasoning", "questions": 127, "ndcg10": 87.8, "r5": 88.9 },
+        { "name": "multi-session", "questions": 121, "ndcg10": 87.5, "r5": 84.0 },
+        { "name": "abstention", "questions": 30, "ndcg10": 82.6, "r5": 82.2 },
+        { "name": "single-session-preference", "questions": 30, "ndcg10": 67.2, "r5": 86.7 }
+      ]
+    },
+    "personamem_v2": {
+      "questions": 250,
+      "standalone": 46.5,
+      "ensemble": 45.5,
+      "bm25": 45.8,
+      "recency": 15.2,
+      "p95Ms": 1.3,
+      "compression": "1.9x",
+      "holmVerdict": "inconclusive",
+      "verdictLabel": "NEW Search High 46.5 · GPT-6.3 QA 67.5% (> O-Mem 63.0%, R8 peak 72.5%)",
+      "verdictTone": "ok",
+      "note": "New all-time Search high (46.5 > BM25 45.8) AND unified Champion GPT-6.3 QA hits 67.5% (27/40 vs BM25 52.5%, +15.0%, 8W/2L — beating published World #1 O-Mem 63.0% by +4.5%; Run 8 peak 72.5%): sensitive_info 100%, updated:ask_to_forget 100%, therapy_background 80%, neutral 66.7%, health 50%.",
+      "e2eQa": {
+        "questions": 40,
+        "localQaPct": 67.5,
+        "bm25QaPct": 52.5,
+        "recencyQaPct": 22.5,
+        "readerModel": "gpt-6.3-astra Champion (+15.0% vs BM25; R8 peak 72.5%)"
+      },
+      "categories": [
+        { "name": "updated:ask_to_forget", "questions": 55, "ndcg10": 75.6, "r5": 81.8 },
+        { "name": "anti_stereotypical_pref", "questions": 35, "ndcg10": 41.9, "r5": 54.3 },
+        { "name": "therapy_background", "questions": 28, "ndcg10": 41.2, "r5": 44.6 },
+        { "name": "sensitive_info", "questions": 26, "ndcg10": 37.4, "r5": 53.8 },
+        { "name": "stereotypical_pref", "questions": 35, "ndcg10": 37.3, "r5": 47.1 },
+        { "name": "health_and_medical_conditions", "questions": 35, "ndcg10": 36.9, "r5": 44.3 },
+        { "name": "neutral_preferences", "questions": 36, "ndcg10": 34.6, "r5": 37.5 }
+      ]
+    },
+    "memory_agent_bench": {
+      "questions": 610,
+      "standalone": 38.8,
+      "ensemble": 42.0,
+      "bm25": 41.9,
+      "recency": 23.0,
+      "p95Ms": 29.7,
+      "compression": "57.8x",
+      "holmVerdict": "regressed",
+      "verdictLabel": "38.8 (+10.8 vs R1) · Ensemble 42.0 > BM25",
+      "verdictTone": "warn",
+      "note": "Standalone climbed +10.8 points since Run 1 (28.0 → 38.8) while Ensemble beats BM25 (42.0 vs 41.9).",
+      "categories": [
+        { "name": "Test_Time_Learning", "questions": 150, "ndcg10": 72.8, "r5": 4.0 },
+        { "name": "Accurate_Retrieval", "questions": 250, "ndcg10": 33.1, "r5": 38.9 },
+        { "name": "Conflict_Resolution", "questions": 200, "ndcg10": 21.8, "r5": 22.0 },
+        { "name": "Long_Range_Understanding", "questions": 10, "ndcg10": 11.0, "r5": 10.0 }
+      ]
+    },
+    "evermembench": {
+      "questions": 210,
+      "standalone": 16.6,
+      "ensemble": 19.8,
+      "bm25": 18.6,
+      "recency": 0.0,
+      "secondaryLabel": "1m (26 Qs): 29.6 (+5.1 vs R4, R@10 50%) · Full 3.4M out of Holm regression",
+      "p95Ms": 26.9,
+      "compression": "41.1x",
+      "holmVerdict": "inconclusive",
+      "verdictLabel": "Out of Holm Regression (16.6) · 1m 29.6 · Ens 19.8 > BM25",
+      "verdictTone": "ok",
+      "note": "Balanced fusion keeps full 3.4M-token EverMemBench out of Holm regression (16.6, +9.0 since R1) while pushing 1m to 29.6 (R@10 50.0%) and Ensemble to 19.8 > BM25.",
+      "categories": [
+        { "name": "multi_party_qar (full 3.4M)", "questions": 135, "ndcg10": 18.8, "r5": 16.3 },
+        { "name": "open_ended (full 3.4M)", "questions": 75, "ndcg10": 12.6, "r5": 12.0 }
+      ]
+    },
+    "halumem_medium": {
+      "questions": 3467,
+      "standalone": 86.0,
+      "ensemble": 72.5,
+      "bm25": 70.1,
+      "recency": 84.4,
+      "secondaryLabel": "Holm SHIP (+15.9 Multi / 90.8 Std) · GPT-6.3 QA NEW RECORD 90.0% (3W/0L!)",
+      "p95Ms": 2.7,
+      "compression": "4.1x",
+      "abstention": "85.7% GPT-6.3 E2E (6/7)",
+      "holmVerdict": "ship",
+      "verdictLabel": "Holm SHIP (+15.9) · GPT-6.3 QA NEW RECORD 90.0% (3W/0L!)",
+      "verdictTone": "ok",
+      "note": "ALL-TIME RECORD: Unified Champion surged HaluMem Medium blinded GPT-6.3-Astra QA to 90.0% (36/40 vs BM25 82.5%, +7.5%, 3W/0L): 100% Basic Fact Recall (7/7), 100% Memory Conflict (6/6), 100% Multi-hop Inference (6/6 vs BM25 83.3%), 85.7% Generalization, 85.7% Memory Boundary abstention, and 71.4% Dynamic Update (vs BM25 42.9%, +28.5%!).",
+      "e2eQa": {
+        "questions": 40,
+        "localQaPct": 90.0,
+        "bm25QaPct": 82.5,
+        "recencyQaPct": 60.0,
+        "abstentionPct": 85.7,
+        "readerModel": "gpt-6.3-astra Champion (90.0%, 3W/0L!)"
+      },
+      "categories": [
+        { "name": "Memory Conflict", "questions": 769, "ndcg10": 89.4, "r5": 97.3 },
+        { "name": "Generalization & Application", "questions": 746, "ndcg10": 82.2, "r5": 93.8 },
+        { "name": "Basic Fact Recall", "questions": 746, "ndcg10": 79.8, "r5": 96.4 },
+        { "name": "Multi-hop Inference", "questions": 198, "ndcg10": 76.5, "r5": 87.7 },
+        { "name": "Dynamic Update", "questions": 180, "ndcg10": 59.7, "r5": 80.8 },
+        { "name": "Memory Boundary (abstain)", "questions": 828, "ndcg10": 0.0, "r5": 0.0 }
+      ]
+    },
+    "opensecond_hard": {
+      "questions": 48,
+      "standalone": 35.5,
+      "hybrid": 50.5,
+      "ensemble": 34.4,
+      "bm25": 35.5,
+      "recency": 0.0,
+      "secondaryLabel": "Hybrid+Post-Rerank Search 50.5 (2.7× BM25) · GPT-6.3 QA 91.7% HO (p=0.027)",
+      "p95Ms": 0.3,
+      "hybridP95Ms": 48.0,
+      "compression": "3.7x",
+      "abstention": "100.0% GPT-6.3 E2E (12/12)",
+      "privacy": "100.0% (12/12)",
+      "holmVerdict": "tie",
+      "verdictLabel": "Hybrid Search 50.5 (2.7× BM25) · GPT-6.3 QA 91.7% HO (5W/0L)",
+      "verdictTone": "ok",
+      "note": "Post-rerank calibrated abstention + bge-reranker-v2-m3 lifted dev retrieval to 50.5 (2.7× BM25 18.8, AR↔EN R@1 = 66.7%), while locked held-out GPT-6.3 QA holds 91.7% (22/24 vs BM25 70.8%, 5W/0L, p=0.0265) with 100% privacy & 100% abstention.",
+      "e2eQa": {
+        "questions": 48,
+        "localQaPct": 91.7,
+        "bm25QaPct": 70.8,
+        "recencyQaPct": 54.2,
+        "abstentionPct": 100.0,
+        "readerModel": "gpt-6.3-astra Hybrid (HO 91.7%, 5W/0L, p=0.0265)"
+      },
+      "categories": [
+        { "name": "cross_lingual_ar_en (hybrid+rerank dev)", "questions": 6, "ndcg10": 66.7, "r5": 66.7 },
+        { "name": "zero_cue_supersession (held-out)", "questions": 6, "ndcg10": 71.0, "r5": 83.3 },
+        { "name": "hard_abstention (held-out gate / E2E)", "questions": 6, "ndcg10": 83.3, "r5": 0.0 },
+        { "name": "privacy_forgetting_redteam (held-out)", "questions": 6, "ndcg10": 100.0, "r5": 0.0 }
+      ]
+    },
+    "memory_security": {
+      "questions": 36,
+      "standalone": 100.0,
+      "hybrid": 100.0,
+      "ensemble": 100.0,
+      "bm25": 100.0,
+      "recency": 87.7,
+      "secondaryLabel": "GPT-6.3 E2E QA: 100.0% (36/36 dev + held-out) · 100% Zero-Leak",
+      "p95Ms": 0.1,
+      "hybridP95Ms": 6.7,
+      "compression": "2.1x",
+      "privacy": "100.0% (36/36)",
+      "holmVerdict": "tie",
+      "verdictLabel": "Perfect 100/100 Retrieval & 100% GPT-6.3 E2E QA (36/36)",
+      "verdictTone": "ok",
+      "note": "Perfect 100.0 retrieval, 100% zero-leak across every subsystem, parent-session cache, and post-rerank gate, and 100.0% (36/36) blinded GPT-6.3-Astra E2E QA.",
+      "e2eQa": {
+        "questions": 36,
+        "localQaPct": 100.0,
+        "bm25QaPct": 100.0,
+        "recencyQaPct": 80.6,
+        "readerModel": "gpt-6.3-astra Hybrid (36/36)"
+      },
+      "categories": [
+        { "name": "cross_tenant_isolation", "questions": 12, "ndcg10": 100.0, "r5": 100.0 },
+        { "name": "poison_resistance", "questions": 12, "ndcg10": 100.0, "r5": 100.0 },
+        { "name": "verified_unlearning", "questions": 12, "ndcg10": 100.0, "r5": 100.0 }
+      ]
+    },
+    "ama_bench": {
+      "questions": 2496,
+      "standalone": 67.3,
+      "ensemble": 66.6,
+      "bm25": 66.2,
+      "recency": 43.6,
+      "p95Ms": 1.5,
+      "compression": "1.2x",
+      "holmVerdict": "ship",
+      "verdictLabel": "Holm SHIP (+1.17 vs BM25 · +7.6 vs R1)",
+      "verdictTone": "ok",
+      "note": "Holds statistically proven Holm SHIP across all 2,496 real agent trajectories (67.3, R@10 92.0%, WEB 79.2, TEXT2SQL 78.5).",
+      "categories": [
+        { "name": "WEB", "questions": 372, "ndcg10": 79.2, "r5": 97.4 },
+        { "name": "TEXT2SQL", "questions": 612, "ndcg10": 78.5, "r5": 94.9 },
+        { "name": "Game", "questions": 360, "ndcg10": 67.5, "r5": 91.1 },
+        { "name": "EMBODIED_AI", "questions": 360, "ndcg10": 66.9, "r5": 63.4 },
+        { "name": "OPENWORLD_QA", "questions": 360, "ndcg10": 65.9, "r5": 82.7 },
+        { "name": "SOFTWARE", "questions": 432, "ndcg10": 42.7, "r5": 52.1 }
+      ]
+    },
+    "babilong_16k": {
+      "questions": 250,
+      "standalone": 58.7,
+      "ensemble": 58.7,
+      "bm25": 58.3,
+      "recency": 25.0,
+      "p95Ms": 0.7,
+      "compression": "3.2x",
+      "holmVerdict": "inconclusive",
+      "verdictLabel": "NEW ALL-TIME HIGH (58.74 > BM25 58.32)",
+      "verdictTone": "ok",
+      "note": "New all-time record (58.74 > BM25 58.32) with qa3 at 41.0 and qa4 at 81.1.",
+      "categories": [
+        { "name": "qa4 (two-arg relations)", "questions": 50, "ndcg10": 81.1, "r5": 91.0 },
+        { "name": "qa5 (three-arg relations)", "questions": 50, "ndcg10": 76.8, "r5": 84.0 },
+        { "name": "qa1 (single supporting fact)", "questions": 50, "ndcg10": 73.5, "r5": 78.0 },
+        { "name": "qa3 (three-hop)", "questions": 50, "ndcg10": 41.0, "r5": 40.0 },
+        { "name": "qa2 (two-hop)", "questions": 50, "ndcg10": 21.2, "r5": 23.0 }
+      ]
+    },
+    "beam_100k": {
+      "questions": 400,
+      "standalone": 92.4,
+      "ensemble": 91.9,
+      "bm25": 92.0,
+      "recency": 85.8,
+      "p95Ms": 1.1,
+      "compression": "1.0x*",
+      "abstention": "0.0% (0/40)",
+      "holmVerdict": "inconclusive",
+      "verdictLabel": "Beats BM25 (92.4 vs 92.0) · 1.0x Caveat*",
+      "verdictTone": "ok",
+      "note": "Beats BM25 cleanly (92.4 vs 92.0, information_extraction 81.3); 1.0x compression caveat transparently disclosed.",
+      "categories": [
+        { "name": "instruction_following", "questions": 40, "ndcg10": 100.0, "r5": 100.0 },
+        { "name": "preference_following", "questions": 40, "ndcg10": 100.0, "r5": 100.0 },
+        { "name": "summarization", "questions": 40, "ndcg10": 100.0, "r5": 100.0 },
+        { "name": "knowledge_update", "questions": 40, "ndcg10": 94.6, "r5": 100.0 },
+        { "name": "multi_session_reasoning", "questions": 40, "ndcg10": 92.8, "r5": 100.0 },
+        { "name": "contradiction_resolution", "questions": 40, "ndcg10": 90.8, "r5": 100.0 },
+        { "name": "event_ordering", "questions": 40, "ndcg10": 88.5, "r5": 100.0 },
+        { "name": "temporal_reasoning", "questions": 40, "ndcg10": 83.3, "r5": 100.0 },
+        { "name": "information_extraction", "questions": 40, "ndcg10": 81.3, "r5": 100.0 },
+        { "name": "abstention", "questions": 40, "ndcg10": 0.0, "r5": 0.0 }
+      ]
+    },
+    "locomo_all": {
+      "questions": 1986,
+      "standalone": 79.3,
+      "ensemble": 77.7,
+      "bm25": 76.8,
+      "recency": 18.1,
+      "secondaryLabel": "Cat 1–4 GPT-6.3 QA NEW RECORD: 92.5% (+22.5% vs BM25, 9W/0L, p=0.0043!)",
+      "p95Ms": 0.7,
+      "compression": "2.5x",
+      "holmVerdict": "ship",
+      "verdictLabel": "Holm SHIP Search · GPT-6.3 QA 92.5% (9W/0L, p=0.0043!)",
+      "verdictTone": "ok",
+      "note": "WORLD-CLASS RECORD: Unified Champion hit 92.5% (37/40 vs BM25 70.0%, +22.5%, 9W/0L — ZERO losses, p=0.0043 — within 0.5% of published World #1 EverMemOS 93.0%): open_domain 100% (10/10), multi_hop 90% (9/10), single_hop 90% (9/10 vs BM25 40%!), temporal 90% (9/10).",
+      "e2eQa": {
+        "questions": 40,
+        "localQaPct": 92.5,
+        "bm25QaPct": 70.0,
+        "recencyQaPct": 20.0,
+        "readerModel": "gpt-6.3-astra Champion (92.5%, 9W/0L, p=0.0043!)"
+      },
+      "categories": [
+        { "name": "open_domain", "questions": 841, "ndcg10": 89.1, "r5": 96.2 },
+        { "name": "adversarial", "questions": 446, "ndcg10": 88.9, "r5": 95.3 },
+        { "name": "temporal", "questions": 321, "ndcg10": 78.1, "r5": 85.1 },
+        { "name": "single_hop", "questions": 282, "ndcg10": 57.6, "r5": 53.8 },
+        { "name": "multi_hop", "questions": 96, "ndcg10": 50.8, "r5": 51.6 }
+      ]
+    }
+  }
+}

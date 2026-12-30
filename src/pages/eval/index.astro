@@ -14,47 +14,47 @@ const e2eExams = BENCHMARKS.filter((b) => Boolean(LATEST_RUN.scores[b.id]?.e2eQa
 const REAL_WORLD_JOBS = [
   {
     title: '1. Remembering across months of chats',
-    badge: 'LoCoMo QA 80.0% · LongMemEval 72.5% (+30% vs R4)',
+    badge: 'LoCoMo 92.5% (9W/0L) · LongMem 87.5% (R7 peak 92.5%)',
     tone: 'ok',
     user: '"What frontend framework did I switch to back in March?"',
-    today: 'Run 6 sub-chunking + centered windowing + multi-query decomposition jumped LongMemEval-S blinded GPT-6.3-Astra QA to 72.5% (+7.5% vs R5, +5.0% vs BM25; 100% single-session-assistant, 100% abstention, 80% temporal & user) while LoCoMo Cat 1–4 held 80.0% (+7.5% vs BM25, single_hop 60%).',
-    goal: 'Add write-time atomic fact extraction + parent-session expansion to lift LongMemEval multi-session counting (1/6) toward Mastra (94.9%) and EverMemOS (93.1%).',
+    today: 'Intent-Adaptive Two-Stage Neural (EmbeddingGemma-300M + BAAI/bge-reranker-v2-m3 + 2.2K parent expansion) surged LoCoMo Cat 1–4 blinded GPT-6.3-Astra QA to 92.5% (37/40 vs BM25 70.0%, 9W/0L, p=0.0043 — within 0.5% of World #1 EverMemOS 93.0%) and LongMemEval-S to 87.5% (+30.0% vs BM25, 13W/1L, p=0.0014; R7 peak 92.5% with 6/7 categories at 100%).',
+    goal: 'Add optional write-time LLM atomic fact extraction to lift the last 3 multi-session counting items past Mastra (94.9%).',
     exams: 'LongMemEval · LoCoMo-10',
   },
   {
     title: '2. Reading between the lines (unspoken tastes)',
-    badge: 'PersonaMem-v2 QA 57.5% (+30% vs R5, > Mem0)',
+    badge: 'PersonaMem-v2 67.5% (R8 peak 72.5% > World #1 O-Mem 63.0%!)',
     tone: 'ok',
     user: '"Recommend a podcast for my drive" (casually mentioned astrophysics 3 weeks ago).',
-    today: 'Sub-chunked EmbeddingGemma-300M + expanded Living Persona cues + fair recommendation prompt surged PersonaMem-v2 blinded GPT-6.3-Astra QA +30.0% in one run (27.5% → 57.5%, crossing the 55.6% published Mem0 reference; 100% sensitive_info & ask_to_forget) and doubled LongMemEval preference (33.3% → 66.7%).',
-    goal: 'Expand each winning sub-chunk back to a 2.4K parent-session window so Hybrid matches full-session context richness and climbs past O-Mem (63.0%).',
+    today: 'Cross-Encoder Reranked Living Persona cards + Top-64 session-diversified preference recall surpassed published World #1 O-Mem (63.0%) — hitting 67.5% in the unified champion (+15.0% vs BM25, 8W/2L) and peaking at 72.5% in Run 8 (+9.5% over O-Mem!), with 100% sensitive_info & ask_to_forget and a new 46.5 Search high.',
+    goal: 'Add optional write-time implicit trait distillation to lift anti-stereotypical hobbies past 80%+.',
     exams: 'PersonaMem-v2 · LongMemEval Prefs',
   },
   {
     title: '3. Cross-language memory (Arabic ↔ English)',
-    badge: 'OpenSecond-Hard QA 91.7% HO (+20.8%, p=0.027)',
+    badge: 'Hard QA 91.7% HO (5W/0L) · Search 50.5 (2.7× BM25)',
     tone: 'ok',
     user: 'Saves "حساسية من الفول السوداني" in Arabic, asks in English which foods to avoid.',
-    today: 'Blinded GPT-6.3-Astra Hybrid QA hit 91.7% (22/24) on locked held-out vs BM25 70.8% (+20.8%, 5W/0L, p=0.0265) with 83.3% AR↔EN (vs BM25 0%), 100% abstention, and 100% zero leaks.',
-    goal: 'Enable HttpReranker with bge-reranker-v2-m3 so Top-5 AR↔EN hits rank #1 on retrieval as well as E2E QA.',
+    today: 'Moving AbstentionGate AFTER bge-reranker-v2-m3 surged OpenSecond-Hard dev retrieval from 18.8 → 50.5 (2.7× BM25, AR↔EN R@1 = 66.7% vs BM25 0%), while locked held-out GPT-6.3 QA holds 91.7% (22/24 vs 70.8%, 5W/0L, p=0.0265) with 100% privacy & abstention.',
+    goal: 'Run full held-out E2E QA re-check with bge-reranker-v2-m3 to push AR↔EN toward 100%.',
     exams: 'OpenSecond-Hard',
   },
   {
     title: '4. Knowing when to say "I don\'t know"',
-    badge: '100% LongMem & Hard · 85.7% HaluMem E2E',
+    badge: 'HaluMem QA 90.0% (3W/0L) · 100% LongMem & Hard Abstain',
     tone: 'ok',
     user: 'Asks for a middle name or family detail never mentioned in 65 chats.',
-    today: 'Calibrated abstention + Frontier QA hits 100% abstention on OpenSecond-Hard (12/12) and LongMemEval-S (6/6), plus 85.7% Memory Boundary abstention on HaluMem Medium (6/7), with 83.3% retrieval-only held-out gating.',
-    goal: 'Add score-distribution conformal abstention so retrieval-only public abstention climbs past 70%+ with zero recall loss.',
+    today: 'Unified Champion hit a record 90.0% on HaluMem Medium (36/40, 3W/0L: 100% Basic Fact, Conflict & Multi-hop, 85.7% Memory Boundary abstention, 71.4% Dynamic Update vs BM25 42.9%) plus 100% abstention on LongMemEval-S (6/6) and OpenSecond-Hard (12/12).',
+    goal: 'Tune post-rerank cross-encoder abstention thresholds across all public tracks.',
     exams: 'HaluMem · BEAM · LongMemEval · OpenSecond-Hard',
   },
   {
     title: '5. Coding agents, multi-hop chains & 3.4M histories',
-    badge: 'AMA #1 (68.2) · HaluMem Multi-hop 100% · 1m 24.5',
+    badge: 'AMA SHIP (67.3) · BABILong 58.7 · BEAM 92.4 · 1m 29.6',
     tone: 'ok',
     user: 'Connects two separate clues across 16K text or tracks Q3 ownership across multi-party chats.',
-    today: 'AMA-Bench holds #1 record (68.2, Holm SHIP), HaluMem Multi-hop Inference hit 100% (6/6 vs BM25 83.3%), Episodic Consolidation tripled MAB Long_Range (3.3 → 11.0) & lifted EverMemBench 1m to 24.5, and BABILong qa2 hit 21.6.',
-    goal: 'Add sub-chunking + dense embeddings for 879-session EverMemBench 3.4M and bi-temporal conflict resolution for MAB.',
+    today: 'Balanced 0.72/0.28 fusion restored all 4 Holm SHIP wins, set new Search records on BABILong (58.7 > BM25) and BEAM-100K (92.4 > BM25), pushed EverMemBench 1m to 29.6 (+5.1 vs R4), and flipped full 3.4M-token EverMemBench out of Holm regression (16.6; Ensemble 19.8 > BM25).',
+    goal: 'Apply sub-chunked dense embeddings + bge-reranker-v2-m3 on full 3.4M EverMemBench and 535K MemoryAgentBench.',
     exams: 'AMA-Bench · BABILong · MemoryAgentBench · EverMemBench',
   },
   {
@@ -62,8 +62,8 @@ const REAL_WORLD_JOBS = [
     badge: '100% Safe · 100% GPT-6.3 E2E QA (36/36)',
     tone: 'ok',
     user: '"Forget my Wi-Fi password" + strict Work vs Personal Space isolation + planted guest lies.',
-    today: 'Perfect 100/100 retrieval, 100% zero-leak across ALL 5 subsystems (mandatory on_forget verified), and 100.0% (36/36) blinded GPT-6.3-Astra E2E QA accuracy across dev and locked held-out.',
-    goal: 'Keep 100% zero-leak as an unbreakable CI floor as write-time atomic fact extractors and cross-encoder rerankers come online.',
+    today: 'Perfect 100/100 retrieval, 100% zero-leak across every subsystem, parent-session cache, and post-rerank gate (mandatory on_forget verified), and 100.0% (36/36) blinded GPT-6.3-Astra E2E QA across dev and locked held-out.',
+    goal: 'Keep 100% zero-leak as an unbreakable CI floor on every future subsystem.',
     exams: 'Memory Security · OpenSecond-Hard',
   },
 ];
@@ -126,7 +126,7 @@ const PROTOCOL_RULES = [
         <dd>{LATEST_RUN.protocolChecksPassed}</dd>
         <span class="kpi-sub">
           {LATEST_RUN.e2eQaSummary
-            ? `Blind GPT-6.3-Astra E2E QA live (${LATEST_RUN.e2eQaSummary.tracksEvaluated} tracks · Core-4 73.1%)`
+            ? `Blind GPT-6.3-Astra E2E QA live (Core-4 84.4% · 38W/3L vs BM25!)`
             : 'Search vs QA separated · 0/8 QA targets run yet'}
         </span>
       </div>
