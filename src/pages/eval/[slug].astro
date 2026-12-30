@@ -114,6 +114,17 @@ const delta = Math.round((latest.standalone - baseline.standalone) * 10) / 10;
       {latest.abstention && <> · <strong>Abstention:</strong> {latest.abstention}</>}
       {latest.privacy && <> · <strong>Privacy / Safety:</strong> {latest.privacy}</>}
     </p>
+    {latest.e2eQa && (
+      <div class="exam-card" style="margin-top:1rem;">
+        <h3 style="margin-top:0;">Controlled End-to-End LLM QA ({latest.e2eQa.questions} Qs · <code>{latest.e2eQa.readerModel}</code>)</h3>
+        <p style="margin:0.25rem 0 0;font-size:0.92rem;">
+          <strong>OpenSecond QA:</strong> {latest.e2eQa.localQaPct.toFixed(1)}% ·
+          <strong>BM25 QA:</strong> {latest.e2eQa.bm25QaPct.toFixed(1)}% ·
+          <strong>Recency QA:</strong> {latest.e2eQa.recencyQaPct.toFixed(1)}%
+          {typeof latest.e2eQa.abstentionPct === 'number' && <> · <strong>E2E Abstention:</strong> {latest.e2eQa.abstentionPct.toFixed(1)}%</>}
+        </p>
+      </div>
+    )}
   </section>
 
   <section style="margin-top:2rem;">

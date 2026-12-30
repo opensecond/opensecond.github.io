@@ -1,12 +1,30 @@
 import run001 from './runs/run-001.json';
 import run002 from './runs/run-002.json';
 import run003 from './runs/run-003.json';
+import run004 from './runs/run-004.json';
 
 export interface CategoryScore {
   name: string;
   questions: number;
   ndcg10: number;
   r5: number;
+}
+
+export interface E2eQaScore {
+  questions: number;
+  localQaPct: number;
+  bm25QaPct: number;
+  recencyQaPct: number;
+  abstentionPct?: number;
+  readerModel: string;
+}
+
+export interface E2eQaSummary {
+  readerModel: string;
+  judgeModel: string;
+  tracksEvaluated: number;
+  questionsEvaluated: number;
+  disclosure: string;
 }
 
 export interface ExamRunScore {
@@ -26,6 +44,7 @@ export interface ExamRunScore {
   verdictLabel: string;
   verdictTone: 'ok' | 'warn' | 'danger';
   note: string;
+  e2eQa?: E2eQaScore;
   categories: CategoryScore[];
 }
 
@@ -39,11 +58,17 @@ export interface EvalRun {
   totalUniqueQuestions: number;
   totalEvaluations: number;
   protocolChecksPassed: string;
+  e2eQaSummary?: E2eQaSummary;
   summary: string;
   scores: Record<string, ExamRunScore>;
 }
 
-export const EVAL_RUNS: EvalRun[] = [run001 as EvalRun, run002 as EvalRun, run003 as EvalRun];
+export const EVAL_RUNS: EvalRun[] = [
+  run001 as EvalRun,
+  run002 as EvalRun,
+  run003 as EvalRun,
+  run004 as EvalRun,
+];
 
 export const LATEST_RUN: EvalRun = EVAL_RUNS[EVAL_RUNS.length - 1];
 export const BASELINE_RUN: EvalRun = EVAL_RUNS[0];
