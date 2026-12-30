@@ -110,7 +110,7 @@ const delta = Math.round((latest.standalone - baseline.standalone) * 10) / 10;
       </table>
     </div>
     <p class="muted" style="font-size:0.9rem;margin-top:0.65rem;">
-      <strong>Run 1 → Run 2 standalone change:</strong> {delta > 0 ? `+${delta.toFixed(1)}` : delta.toFixed(1)} points.
+      <strong>Run 1 → {LATEST_RUN.runId} standalone change:</strong> {delta > 0 ? `+${delta.toFixed(1)}` : delta.toFixed(1)} points.
       {latest.abstention && <> · <strong>Abstention:</strong> {latest.abstention}</>}
       {latest.privacy && <> · <strong>Privacy / Safety:</strong> {latest.privacy}</>}
     </p>

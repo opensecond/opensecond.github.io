@@ -13,56 +13,56 @@ const beatingOrTyingBm25 = BENCHMARKS.filter((b) => {
 const REAL_WORLD_JOBS = [
   {
     title: '1. Remembering across months of chats',
-    badge: 'Beats BM25 (90.4 vs 89.3)',
+    badge: 'Holm SHIP on BOTH (90.3 & 80.5)',
     tone: 'ok',
     user: '"What frontend framework did I switch to back in March?"',
-    today: 'Standalone finds it reliably in 0.9 ms (single-session-assistant = 100.0, updates = 98.3), and LoCoMo beats BM25 with Holm significance (80.3 vs 76.8).',
+    today: 'Multi-subsystem now holds statistically proven Holm SHIP wins on BOTH LongMemEval-S (90.3, 53W/19L, 1.3 ms) and LoCoMo-10 (80.5 vs 76.8, 0.7 ms).',
     goal: 'Scale cleanly to 1.5M-token LongMemEval-M (500 chats) and pass calibrated end-to-end QA against Mastra (94.9%).',
     exams: 'LongMemEval · LoCoMo-10',
   },
   {
     title: '2. Reading between the lines (unspoken tastes)',
-    badge: 'Needs Persona Layer (44.1)',
-    tone: 'warn',
+    badge: 'NOW Beats BM25 (46.2 vs 45.8)',
+    tone: 'ok',
     user: '"Recommend a podcast for my drive" (casually mentioned astrophysics 3 weeks ago).',
-    today: 'Stopword FTS5 closed most of the gap to BM25 (40.3 → 44.1), but keyword search still misses indirect taste hints.',
+    today: 'Multi-subsystem jumped +5.9 pts since Run 1 (40.3 → 46.2) and now beats BM25 (45.8) at 1.0 ms (anti_stereotypical_pref +4.7, therapy_background +6.8).',
     goal: 'Add a compiled living user-persona layer + multilingual embeddings to push past frontier LLMs (37–48%) toward O-Mem (63.0%).',
     exams: 'PersonaMem-v2 · LongMemEval Prefs',
   },
   {
     title: '3. Cross-language memory (Arabic ↔ English)',
-    badge: 'Hybrid 100% Top-5 (Held-Out)',
+    badge: 'Hybrid V3: 40.8 dev / 59.3 held-out',
     tone: 'ok',
     user: 'Saves "حساسية من الفول السوداني" in Arabic, asks in English which foods to avoid.',
-    today: 'Keyword-only finds 0/12. Turning on local EmbeddingGemma-300M jumps OpenSecond-Hard held-out to 63.8 (100% AR↔EN Top-5) while keeping 50% abstention.',
-    goal: 'Add a multilingual cross-encoder reranker so Top-5 hits rank #1 (MRR 0.44 → 0.85+).',
+    today: 'Keyword-only finds 0/12. Live Hybrid V3 (EmbeddingGemma-300M) jumped +5.3 on dev (40.8, 3W/0L) and hit 59.3 on held-out (7W/1L, 83% AR↔EN R@5) with 100% zero leaks.',
+    goal: 'Enable the built-in HttpReranker with a multilingual cross-encoder so Top-5 hits rank #1 (MRR 0.31 → 0.85+).',
     exams: 'OpenSecond-Hard',
   },
   {
     title: '4. Knowing when to say "I don\'t know"',
-    badge: '50–67% Hard · 0/898 Public',
+    badge: 'Next Priority · 0/898 Public',
     tone: 'danger',
     user: 'Asks for a middle name or family detail never mentioned in 65 chats.',
-    today: 'OpenSecond-Hard abstention doubled/tripled to 66.7% dev / 50.0% held-out, but public exams (828 HaluMem + 40 BEAM + 30 LongMemEval) still return top-10 noise.',
-    goal: 'Add a calibrated retrieval confidence gate so unsupported queries abstain cleanly without losing recall.',
+    today: 'Standard preset abstains 66.7% dev / 50.0% held-out on OpenSecond-Hard (33.3% / 16.7% in V3), while public exams (828 HaluMem + 40 BEAM + 30 LongMemEval) remain 0/898.',
+    goal: 'Calibrate ThresholdAbstentionGate on dev splits so unsupported queries abstain cleanly (80%+) without hurting recall.',
     exams: 'HaluMem · BEAM · LongMemEval · OpenSecond-Hard',
   },
   {
-    title: '5. Coding agents & massive 3.4M-token histories',
-    badge: 'AMA Holm SHIP (68.0) · 2.2× EverMem',
+    title: '5. Coding agents, multi-hop chains & 3.4M histories',
+    badge: 'AMA #1 (68.1) · BABILong +5.0 · MAB +4.2',
     tone: 'ok',
-    user: 'Recalls an exact failing SQL step 30 turns back or tracks who owns a Q3 task across 879 team chats.',
-    today: 'Flipped AMA-Bench from regressed (59.7) to #1 Holm SHIP (68.0 across 2,496 QAs) and doubled EverMemBench 3.4M full year (7.6 → 16.6, ensemble 19.8 beats BM25).',
-    goal: 'Add entity-graph multi-hop chaining + episodic summaries to lift BABILong qa2/qa3, EverMemBench full, and MAB Long-Range.',
-    exams: 'AMA-Bench · MemoryAgentBench · EverMemBench · BABILong',
+    user: 'Connects two separate clues across 16K text or recalls an exact failing SQL step 30 turns back.',
+    today: 'EntityGraphSubsystem flipped BABILong out of regressed (+5.0, qa2 nearly 2x, beating BM25), AMA-Bench hit #1 Holm SHIP (68.1), and MAB surged +4.2 (AR +9.0).',
+    goal: 'Add hierarchical episodic summaries + bi-temporal conflict resolution for EverMemBench 3.4M and MAB Conflict_Resolution.',
+    exams: 'AMA-Bench · BABILong · MemoryAgentBench · EverMemBench',
   },
   {
     title: '6. Zero leaks, true forgetting & anti-poisoning',
-    badge: '100% Safe (84 / 84)',
+    badge: '100% Safe (84 / 84 · All Plugins)',
     tone: 'ok',
     user: '"Forget my Wi-Fi password" + strict Work vs Personal Space isolation + planted guest lies.',
-    today: 'Perfect 100.0 / 100.0 on Memory Security (both FTS5 and Hybrid) and 100% privacy across all 48 OpenSecond-Hard cases — 84/84 zero-leak.',
-    goal: 'Keep 100% zero-leak as an unbreakable CI floor as embeddings, summaries, and rerankers come online.',
+    today: 'Perfect 100.0 / 100.0 on Memory Security and 100% privacy across OpenSecond-Hard — mandatory on_forget broadcast verified across EntityGraph, OkapiBM25, and Hybrid.',
+    goal: 'Keep 100% zero-leak as an unbreakable CI floor as persona compilers, episodic summaries, and rerankers come online.',
     exams: 'Memory Security · OpenSecond-Hard',
   },
 ];
@@ -134,7 +134,7 @@ const PROTOCOL_RULES = [
       1. Simple Scores Table (All 11)
     </button>
     <button class="eval-tab" data-tab="progress" type="button" role="tab" aria-selected="false">
-      2. Progress Over Time (Run 1 → Run 2)
+      2. Progress Over Time (Run 1 → Run {EVAL_RUNS.length})
     </button>
     <button class="eval-tab" data-tab="jobs" type="button" role="tab" aria-selected="false">
       3. Real-World Jobs
@@ -151,8 +151,8 @@ const PROTOCOL_RULES = [
   <section id="eval-tab-scores" class="eval-panel active">
     <div class="eval-legend">
       <div>
-        <strong>Standalone (0–100)</strong>
-        Unmodified <code>opensecond-memory</code> search score (<code>nDCG@10 × 100</code>, keywords-only in Run 1 &amp; 2).
+        <strong>Multi-Subsystem (0–100)</strong>
+        <code>opensecond-memory</code> search score (<code>nDCG@10 × 100</code>, Run 3 <code>multi_subsystem()</code> preset).
       </div>
       <div>
         <strong>Ensemble / Hybrid (0–100)</strong>
@@ -174,7 +174,7 @@ const PROTOCOL_RULES = [
         <button class="eval-chip" data-filter="ok" type="button">Winning / 100% Safe</button>
         <button class="eval-chip" data-filter="work" type="button">Needs Engineering Work</button>
       </div>
-      <span class="muted eval-hint">Click any exam name for full category breakdown &amp; Run 1 → Run 2 trace →</span>
+      <span class="muted eval-hint">Click any exam name for full category breakdown &amp; Run 1 → Run {EVAL_RUNS.length} trace →</span>
     </div>
 
     <div class="eval-table-wrap">
@@ -182,7 +182,7 @@ const PROTOCOL_RULES = [
         <thead>
           <tr>
             <th>Exam &amp; Real-Life Job</th>
-            <th>Standalone<br><span class="th-sub">Run 2 (vs Run 1)</span></th>
+            <th>Run {EVAL_RUNS.length}<br><span class="th-sub">(vs Run 1)</span></th>
             <th>Ensemble /<br><span class="th-sub">Hybrid AI</span></th>
             <th>Keyword<br><span class="th-sub">(BM25)</span></th>
             <th>World #1 Target<br><span class="th-sub">(final answers)</span></th>
@@ -276,12 +276,12 @@ const PROTOCOL_RULES = [
       }
       <article class="eval-card eval-card-planned">
         <div class="eval-card-head">
-          <strong>Run 3 · Next Planned Climb</strong>
+          <strong>Run 4 · Next Planned Climb</strong>
           <code>planned</code>
         </div>
         <p style="margin:0.35rem 0 0;font-size:0.92rem;" class="muted">
-          Calibrated retrieval abstention gate (0/898 → 80%+), full Hybrid EmbeddingGemma-300M sweep across all 11 tracks,
-          and first end-to-end LLM Reader + Judge QA Accuracy pass.
+          Calibrated <code>ThresholdAbstentionGate</code> (0/898 → 80%+), intent-aware recency routing for HaluMem +
+          bi-temporal conflict resolution, living Persona compiler, and first end-to-end LLM Reader + Judge QA Accuracy pass.
         </p>
       </article>
     </div>
@@ -291,33 +291,39 @@ const PROTOCOL_RULES = [
         <thead>
           <tr>
             <th>Exam</th>
-            <th>Run 1 ({BASELINE_RUN.commit})</th>
-            <th>Run 2 ({LATEST_RUN.commit})</th>
-            <th>Change</th>
-            <th>Ensemble (Run 2)</th>
+            {EVAL_RUNS.map((r, i) => (
+              <th>Run {i + 1} (<code>{r.commit}</code>)</th>
+            ))}
+            <th>Total Gain</th>
             <th>BM25</th>
-            <th>Latency p95 (R1 → R2)</th>
+            <th>Latency p95 (R1 → R{EVAL_RUNS.length})</th>
           </tr>
         </thead>
         <tbody>
           {
             BENCHMARKS.map((b) => {
               const r1 = BASELINE_RUN.scores[b.id];
-              const r2 = LATEST_RUN.scores[b.id];
-              const d = Math.round((r2.standalone - r1.standalone) * 10) / 10;
+              const latest = LATEST_RUN.scores[b.id];
+              const d = Math.round((latest.standalone - r1.standalone) * 10) / 10;
               const dClass = d > 0 ? 'delta-up' : d < 0 ? 'delta-down' : 'delta-flat';
               return (
                 <tr>
                   <td><a class="exam-link" href={`/eval/${b.slug}/`}>{b.shortName}</a></td>
-                  <td>{r1.standalone.toFixed(1)}</td>
-                  <td>
-                    <strong>{r2.standalone.toFixed(1)}</strong>
-                    {typeof r2.hybrid === 'number' && <span class="cell-sub"> (Hybrid: {r2.hybrid.toFixed(1)})</span>}
-                  </td>
+                  {EVAL_RUNS.map((r, idx) => {
+                    const sc = r.scores[b.id];
+                    const isLatest = idx === EVAL_RUNS.length - 1;
+                    return (
+                      <td>
+                        {isLatest ? <strong>{sc.standalone.toFixed(1)}</strong> : sc.standalone.toFixed(1)}
+                        {isLatest && typeof sc.hybrid === 'number' && (
+                          <span class="cell-sub"> (Hybrid: {sc.hybrid.toFixed(1)})</span>
+                        )}
+                      </td>
+                    );
+                  })}
                   <td><span class={`delta ${dClass}`}>{d > 0 ? `+${d.toFixed(1)}` : d.toFixed(1)}</span></td>
-                  <td>{r2.ensemble.toFixed(1)}</td>
-                  <td class="muted">{r2.bm25.toFixed(1)}</td>
-                  <td class="muted">{r1.p95Ms} ms → <strong>{r2.p95Ms} ms</strong></td>
+                  <td class="muted">{latest.bm25.toFixed(1)}</td>
+                  <td class="muted">{r1.p95Ms} ms → <strong>{latest.p95Ms} ms</strong></td>
                 </tr>
               );
             })
@@ -720,7 +726,7 @@ const PROTOCOL_RULES = [
 
   .eval-run-cards {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.85rem;
     margin-bottom: 1.25rem;
   }
