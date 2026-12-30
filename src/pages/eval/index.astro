@@ -126,7 +126,7 @@ const PROTOCOL_RULES = [
         <dd>{LATEST_RUN.protocolChecksPassed}</dd>
         <span class="kpi-sub">
           {LATEST_RUN.e2eQaSummary
-            ? `First E2E QA live (${LATEST_RUN.e2eQaSummary.tracksEvaluated} tracks, 1.7B local)`
+            ? `Blind GPT-6.3-Astra E2E QA live (${LATEST_RUN.e2eQaSummary.tracksEvaluated} tracks · 8/8 ≥ BM25)`
             : 'Search vs QA separated · 0/8 QA targets run yet'}
         </span>
       </div>
@@ -263,7 +263,7 @@ const PROTOCOL_RULES = [
     {LATEST_RUN.e2eQaSummary && e2eExams.length > 0 && (
       <div class="eval-card" style="margin-top:1.25rem;">
         <div class="eval-card-head">
-          <strong>First Controlled End-to-End LLM QA Baseline ({LATEST_RUN.e2eQaSummary.questionsEvaluated} Qs · {LATEST_RUN.e2eQaSummary.tracksEvaluated} Tracks)</strong>
+          <strong>Blinded Frontier End-to-End LLM QA ({LATEST_RUN.e2eQaSummary.questionsEvaluated} Qs · {LATEST_RUN.e2eQaSummary.tracksEvaluated} Tracks)</strong>
           <code>{LATEST_RUN.e2eQaSummary.readerModel}</code>
         </div>
         <p class="muted" style="margin:0.4rem 0 0.85rem;font-size:0.86rem;">
@@ -331,9 +331,9 @@ const PROTOCOL_RULES = [
           <code>planned</code>
         </div>
         <p style="margin:0.35rem 0 0;font-size:0.92rem;" class="muted">
-          Multilingual cross-encoder reranker (<code>bge-reranker-v2-m3</code> via <code>HttpReranker</code>),
-          sub-chunking for BEAM-100K &amp; EverMemBench 3.4M, bi-temporal conflict resolution for MAB, and
-          frontier-LLM Reader + Judge QA pass for apples-to-apples World #1 comparison.
+          Fix adapter session-date propagation (unlocking LongMemEval/LoCoMo temporal QA), per-snippet context budgeting
+          + Hybrid embeddings on LongMemEval/LoCoMo/PersonaMem, multilingual cross-encoder reranker
+          (<code>bge-reranker-v2-m3</code> via <code>HttpReranker</code>), and sub-chunking for BEAM-100K &amp; EverMemBench 3.4M.
         </p>
       </article>
     </div>

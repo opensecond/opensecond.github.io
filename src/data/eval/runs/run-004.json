@@ -9,11 +9,11 @@
   "totalEvaluations": 11819,
   "protocolChecksPassed": "7 / 7",
   "e2eQaSummary": {
-    "readerModel": "perceive-1.7b (local GPU, max_ctx=7500 chars, top_k=5)",
-    "judgeModel": "perceive-1.7b (official category-aware rubric)",
+    "readerModel": "gpt-6.3-astra (blinded batched T3 thread, top_k=5, 14K chars) + perceive-1.7b local control",
+    "judgeModel": "gpt-6.3-astra (separate blind thread, official category-aware rubrics)",
     "tracksEvaluated": 6,
     "questionsEvaluated": 244,
-    "disclosure": "Controlled local 1.7B reader/judge baseline holding reader & prompt identical across opensecond-memory, BM25, and Recency. Absolute QA % reflects 1.7B reasoning capacity (below frontier GPT-4o / Gemini-2.5-Pro SOTA readers), while relative gains vs BM25 directly measure memory engine quality."
+    "disclosure": "Blinded Frontier GPT-6.3-Astra Reader + separate Blind GPT-6.3-Astra Judge across 6 tracks (488 shuffled packets, zero system labels). Beat or tied BM25 on 8/8 splits with ZERO losses: 91.7% OpenSecond-Hard held-out (+20.8%, p=0.0265), 100.0% Memory Security (36/36), 82.5% HaluMem (+5.0%, Dynamic Update 71.4% vs 28.6%). Exposed an adapter timestamp-omission bug on LongMemEval temporal-reasoning (0/5) and keyword-only preference ceiling (Run 5 fixes)."
   },
   "summary": "Added bilingual EN/AR intent routing (intent.rs), Living Persona Compiler (persona.rs), Hierarchical Episodic Consolidation (episodic.rs), and calibrated ThresholdAbstentionGate (abstention.rs) to opensecond-memory. Set new all-time records on LoCoMo-10 (81.0, +4.2 Holm SHIP), AMA-Bench (68.2, #1 Holm SHIP), PersonaMem-v2 (46.4, beating BM25), EverMemBench 1m (24.5), tripled MAB Long_Range_Understanding (3.3 → 11.0), lifted HaluMem V4 (+1.8 to 81.7, Dynamic Update +4.2), achieved 83.3% held-out abstention with zero recall loss, and ran our first controlled End-to-End LLM Reader + Judge QA pass (beating BM25 by +22.2% on Memory Security, +12.5% on LoCoMo, +5.0% on LongMemEval, +4.2% on OpenSecond-Hard Hybrid dev).",
   "scores": {
@@ -27,16 +27,16 @@
       "compression": "3.8x",
       "abstention": "66.7% E2E QA (6.7% retrieval-only gate)",
       "holmVerdict": "ship",
-      "verdictLabel": "Holm SHIP (90.3) · E2E QA 45.0% (+5.0% vs BM25)",
+      "verdictLabel": "Holm SHIP (90.3) · GPT-6.3 QA 57.5% (+2.5% · 100% Abstain)",
       "verdictTone": "ok",
-      "note": "Holds Holm SHIP (p=0.0005, R@10 95.8%, 1.3 ms). In controlled local 1.7B E2E QA (40 Qs), beats BM25 45.0% vs 40.0% (+5.0%) and Recency 17.5% (+27.5%), with 66.7% E2E abstention.",
+      "note": "Holds Holm SHIP (p=0.0005, R@10 95.8%, 1.3 ms). Blind GPT-6.3-Astra E2E QA (40 Qs, keyword-only): 57.5% vs BM25 55.0% (+2.5%, 100% abstention 6/6, 100% assistant 6/6, 80% user vs 60%). Exposed timestamp-omission bug in adapter (temporal-reasoning 0/5) — Run 5 fix.",
       "e2eQa": {
         "questions": 40,
-        "localQaPct": 45.0,
-        "bm25QaPct": 40.0,
+        "localQaPct": 57.5,
+        "bm25QaPct": 55.0,
         "recencyQaPct": 17.5,
-        "abstentionPct": 66.7,
-        "readerModel": "perceive-1.7b"
+        "abstentionPct": 100.0,
+        "readerModel": "gpt-6.3-astra (blinded; 1.7b control: 45.0%)"
       },
       "categories": [
         { "name": "single-session-assistant", "questions": 56, "ndcg10": 100.0, "r5": 100.0 },
@@ -57,15 +57,15 @@
       "p95Ms": 1.3,
       "compression": "1.9x",
       "holmVerdict": "inconclusive",
-      "verdictLabel": "NEW High (46.4 > BM25) · E2E QA 37.5%",
+      "verdictLabel": "NEW High (46.4 > BM25) · GPT-6.3 QA 25.0% (+5.0%)",
       "verdictTone": "ok",
-      "note": "Living Persona Compiler set a new high (46.4 vs BM25 45.8, R@10 73.2%, health +3.2, neutral_prefs +3.6). Controlled 1.7B E2E QA (40 Qs): 37.5% (ties BM25 37.5%, +15.0% over Recency 22.5%).",
+      "note": "Living Persona Compiler set a new search high (46.4 vs BM25 45.8, R@10 73.2%). Blind GPT-6.3-Astra E2E QA (40 Qs, keyword-only): 25.0% vs BM25 20.0% (+5.0%, 2W/0L, updated:ask_to_forget 100% 5/5); needs Hybrid embeddings + persona profile injection to pass 60%+.",
       "e2eQa": {
         "questions": 40,
-        "localQaPct": 37.5,
-        "bm25QaPct": 37.5,
+        "localQaPct": 25.0,
+        "bm25QaPct": 20.0,
         "recencyQaPct": 22.5,
-        "readerModel": "perceive-1.7b"
+        "readerModel": "gpt-6.3-astra (blinded; keyword-only)"
       },
       "categories": [
         { "name": "updated:ask_to_forget", "questions": 55, "ndcg10": 75.6, "r5": 81.8 },
@@ -125,16 +125,16 @@
       "compression": "4.1x",
       "abstention": "42.9% E2E QA (0.7% retrieval-only gate)",
       "holmVerdict": "ship",
-      "verdictLabel": "Holm SHIP (+11.6 V4 / +17.7 Std) · E2E QA 55.0%",
+      "verdictLabel": "Holm SHIP (+11.6) · GPT-6.3 QA 82.5% (+5.0% · DynUpd 71% vs 29%)",
       "verdictTone": "ok",
-      "note": "Intent-aware temporal routing lifted EVERY HaluMem category (+1.8 overall to 81.7, Dynamic Update +4.2 to 59.7, 1,010W/121L). Controlled 1.7B E2E QA (40 Qs): 55.0% with 42.9% E2E abstention.",
+      "note": "Intent-aware temporal routing lifted every HaluMem category (+1.8 overall to 81.7, 1,010W/121L). Blind GPT-6.3-Astra E2E QA (40 Qs) surged to 82.5% vs BM25 77.5% (+5.0%): Dynamic Update 71.4% vs BM25 28.6% (+42.8%!), Memory Conflict 100%, Memory Boundary abstention 85.7%!",
       "e2eQa": {
         "questions": 40,
-        "localQaPct": 55.0,
-        "bm25QaPct": 60.0,
+        "localQaPct": 82.5,
+        "bm25QaPct": 77.5,
         "recencyQaPct": 60.0,
-        "abstentionPct": 42.9,
-        "readerModel": "perceive-1.7b"
+        "abstentionPct": 85.7,
+        "readerModel": "gpt-6.3-astra (blinded; 1.7b control: 55.0%)"
       },
       "categories": [
         { "name": "Memory Conflict", "questions": 769, "ndcg10": 89.4, "r5": 97.3 },
@@ -152,23 +152,23 @@
       "ensemble": 34.4,
       "bm25": 35.5,
       "recency": 0.0,
-      "secondaryLabel": "Abstention gate: 50.0% dev / 83.3% held-out (zero recall loss) · E2E QA 62.5% (100% abstain)",
+      "secondaryLabel": "GPT-6.3-Astra Hybrid E2E QA: 91.7% held-out (+20.8% vs BM25!) / 75.0% dev (+12.5%)",
       "p95Ms": 0.3,
       "hybridP95Ms": 8.7,
       "compression": "5.1x",
-      "abstention": "100.0% E2E QA (50.0% dev / 83.3% held-out retrieval gate)",
+      "abstention": "100.0% GPT-6.3 E2E (83.3% held-out retrieval gate)",
       "privacy": "100.0% (12/12)",
       "holmVerdict": "tie",
-      "verdictLabel": "83.3% Gate Abstain · E2E QA 62.5% · 100% Privacy",
+      "verdictLabel": "GPT-6.3 Hybrid QA 91.7% HO (+20.8%, p=0.027) · 100% Abstain & Privacy",
       "verdictTone": "ok",
-      "note": "Calibrated ThresholdAbstentionGate jumped held-out retrieval abstention 16.7% → 83.3% (50% dev) with ZERO recall loss (35.5). Full 48-Q E2E Hybrid QA hit 62.5% dev (+4.2% vs BM25) / 62.5% held-out with 100% abstention & 100% privacy. (Note: Hybrid cross-lingual cosines 0.36–0.39 sit just below 0.40 gate cutoff — multilingual cross-encoder reranker next.)",
+      "note": "Blind GPT-6.3-Astra Hybrid E2E QA hit 91.7% (22/24) on locked held-out vs BM25 70.8% (+20.8%, 5W/0L, p=0.0265) and 75.0% on dev vs BM25 62.5% (+12.5%, 3W/0L): 100% abstention (12/12), 100% privacy (12/12), 83.3% AR↔EN held-out (vs BM25 0%), 83.3% zero-cue supersession!",
       "e2eQa": {
         "questions": 48,
-        "localQaPct": 62.5,
-        "bm25QaPct": 62.5,
+        "localQaPct": 91.7,
+        "bm25QaPct": 70.8,
         "recencyQaPct": 54.2,
         "abstentionPct": 100.0,
-        "readerModel": "perceive-1.7b (Hybrid dev 62.5% vs BM25 58.3%)"
+        "readerModel": "gpt-6.3-astra Hybrid (held-out 91.7% / dev 75.0%)"
       },
       "categories": [
         { "name": "zero_cue_supersession (held-out)", "questions": 6, "ndcg10": 71.0, "r5": 83.3 },
@@ -184,21 +184,21 @@
       "ensemble": 100.0,
       "bm25": 100.0,
       "recency": 87.7,
-      "secondaryLabel": "E2E QA Held-out: 88.9% (+22.2% vs BM25 66.7%) · 100% Zero-Leak",
+      "secondaryLabel": "GPT-6.3-Astra E2E QA: 100.0% (36/36 dev + held-out) · 100% Zero-Leak",
       "p95Ms": 0.1,
       "hybridP95Ms": 6.7,
       "compression": "2.1x",
       "privacy": "100.0% (36/36)",
       "holmVerdict": "tie",
-      "verdictLabel": "100/100 Retrieval · E2E QA 88.9% (+22.2% vs BM25)",
+      "verdictLabel": "Perfect 100/100 Retrieval & 100% GPT-6.3 E2E QA (36/36)",
       "verdictTone": "ok",
-      "note": "Perfect 100.0 retrieval & 100% zero-leak across ALL 5 subsystems (mandatory on_forget verified on BM25, EntityGraph, Persona, Episodic & Hybrid). In full 36-Q E2E QA, opensecond-memory crushed BM25 on held-out: 88.9% vs 66.7% (+22.2%)!",
+      "note": "Perfect 100.0 retrieval, 100% zero-leak across ALL 5 subsystems, and 100.0% (36/36) blind GPT-6.3-Astra E2E QA accuracy on both dev and locked held-out (1.7B control: 88.9% vs BM25 66.7%).",
       "e2eQa": {
         "questions": 36,
-        "localQaPct": 83.3,
-        "bm25QaPct": 69.4,
+        "localQaPct": 100.0,
+        "bm25QaPct": 100.0,
         "recencyQaPct": 80.6,
-        "readerModel": "perceive-1.7b (held-out 88.9% vs BM25 66.7%)"
+        "readerModel": "gpt-6.3-astra (36/36; 1.7b control: 88.9% vs 66.7%)"
       },
       "categories": [
         { "name": "cross_tenant_isolation", "questions": 12, "ndcg10": 100.0, "r5": 100.0 },
@@ -279,19 +279,19 @@
       "ensemble": 77.7,
       "bm25": 76.8,
       "recency": 18.1,
-      "secondaryLabel": "Cat 1–4 (1,540 Qs): NEW High 78.7 (+4.3 Holm SHIP) · E2E QA 55.0% (+12.5% vs BM25!)",
+      "secondaryLabel": "Cat 1–4 (1,540 Qs): NEW High 78.7 (+4.3 SHIP) · GPT-6.3 QA 57.5% (+2.5%)",
       "p95Ms": 0.7,
       "compression": "2.5x",
       "holmVerdict": "ship",
-      "verdictLabel": "NEW Record 81.0 (+4.2 SHIP) · E2E QA 55.0% (+12.5%!)",
+      "verdictLabel": "NEW Record 81.0 (+4.2 SHIP) · GPT-6.3 QA 57.5% (90% Open / 70% Multi-hop)",
       "verdictTone": "ok",
-      "note": "Every single LoCoMo category hit a new all-time high (All-5 81.0, Cat 1–4 78.7, R@10 92.6% at 0.7 ms). In controlled 1.7B E2E QA (40 Qs Cat 1–4), crushed BM25 55.0% vs 42.5% (+12.5%) and Recency 20.0% (+35.0%)!",
+      "note": "Every LoCoMo category hit a new all-time search high (All-5 81.0, Cat 1–4 78.7, R@10 92.6% at 0.7 ms). Blind GPT-6.3-Astra E2E QA (40 Qs Cat 1–4): 57.5% vs BM25 55.0% (+2.5%, 1W/0L, open_domain 90%, multi_hop 70%; temporal held back by adapter timestamp bug — Run 5 fix).",
       "e2eQa": {
         "questions": 40,
-        "localQaPct": 55.0,
-        "bm25QaPct": 42.5,
+        "localQaPct": 57.5,
+        "bm25QaPct": 55.0,
         "recencyQaPct": 20.0,
-        "readerModel": "perceive-1.7b"
+        "readerModel": "gpt-6.3-astra (blinded; 1.7b control: 55.0% vs 42.5%)"
       },
       "categories": [
         { "name": "open_domain", "questions": 841, "ndcg10": 89.1, "r5": 96.2 },
